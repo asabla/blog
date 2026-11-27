@@ -1,0 +1,32 @@
+{{- /*
+  Embeds an HTML slide deck from /static as a responsive 16:9 iframe.
+
+  Usage:
+    {{< slides src="/talks/where-attention-goes/" pdf="/talks/where-attention-goes/where-attention-goes.pdf" title="Where should human attention go?" >}}
+
+  Params:
+    src    (required) path to the deck folder or HTML file
+    pdf    (optional) path to a PDF export, shown as a download link
+    title  (optional) accessible title for the iframe
+    start  (optional) slide number to open on
+    theme  (optional) light or dark; leave out to follow the viewer's OS setting
+*/ -}}
+{{- $src := .Get "src" -}}
+{{- $pdf := .Get "pdf" -}}
+{{- $title := .Get "title" | default "Slides" -}}
+{{- $start := .Get "start" -}}
+{{- $theme := .Get "theme" -}}
+{{- $url := printf "%s?embed%s%s" ($src | relURL) (cond (ne $theme "") (printf "&theme=%s" $theme) "") (cond (ne $start "") (printf "#%s" $start) "") -}}
+<figure class="slides-embed" style="display:block;width:100%;margin:2rem 0">
+  <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;border:1px solid rgba(127,127,127,.25);background:#111215">
+    <iframe src="{{ $url }}" title="{{ $title }}" loading="lazy" allow="fullscreen" allowfullscreen
+      style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
+  </div>
+  <figcaption style="display:flex;gap:1rem;flex-wrap:wrap;justify-content:space-between;font-size:.9em;margin-top:.5rem;opacity:.85">
+    <span>Click the slides, then use ← → to step through. <kbd>F</kbd> for fullscreen.</span>
+    <span>
+      <a href="{{ $src | relURL }}" target="_blank" rel="noopener">Open in a new tab</a>
+      {{- with $pdf }} · <a href="{{ . | relURL }}" download>Download PDF</a>{{ end }}
+    </span>
+  </figcaption>
+</figure>

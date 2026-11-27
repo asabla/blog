@@ -1,0 +1,28 @@
+{{- /*
+  Shows one slide as an image from the page bundle, linked to that slide in the live deck.
+  The inner content is what gets said on that slide.
+
+  Usage:
+    {{< slide n="3" deck="/talks/where-attention-goes/" title="Understanding × execution" >}}
+    Markdown about the slide…
+    {{< /slide >}}
+
+  Expects the image at slides/NN.png inside the post's page bundle.
+*/ -}}
+{{- $n := int (.Get "n") -}}
+{{- $nn := printf "%02d" $n -}}
+{{- $deck := .Get "deck" | default "/talks/where-attention-goes/" -}}
+{{- $title := .Get "title" -}}
+{{- $img := .Page.Resources.GetMatch (printf "slides/%s.*" $nn) -}}
+<section class="talk-slide" id="slide-{{ $n }}" style="margin:3rem 0">
+  <h2 style="margin-bottom:.75rem"><span style="opacity:.55;font-variant-numeric:tabular-nums">{{ $nn }}</span> {{ $title }}</h2>
+  {{- with $img }}
+  <a href="{{ $deck | relURL }}#{{ $n }}" target="_blank" rel="noopener" title="Open slide {{ $n }} in the deck">
+    <img src="{{ .RelPermalink }}" width="{{ .Width }}" height="{{ .Height }}" loading="lazy" alt="Slide {{ $n }}: {{ $title }}"
+      style="width:100%;height:auto;border-radius:10px;border:1px solid rgba(127,127,127,.25)">
+  </a>
+  {{- end }}
+  <div class="talk-notes" style="margin-top:1rem">
+{{ .Inner | .Page.RenderString (dict "display" "block") }}
+  </div>
+</section>

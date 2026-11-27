@@ -1,0 +1,1267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Where should human attention go? · Emil Söderling</title>
+<meta name="description" content="A talk on code quality when agents write most of the code: which code deserves rigor, how to make rigor cheap, and where a human still needs to read.">
+<style>
+/* fonts: static (non-variable) files bundled next to the deck, so the PDF embeds real outlines */
+@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/inter-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/space-grotesk-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/space-grotesk-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Grotesk";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/space-grotesk-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-latin-500-normal.woff2) format("woff2")}
+
+/* ---------- tokens ----------
+   disp (cyan)  = disposable end of the scale
+   dur  (amber) = durable end of the scale
+   risk (coral) = risk, and the person who ends up holding it
+*/
+:root{
+  --bg:#F6F6F3; --surface:#FFFFFF; --surface-2:#EDEDE8; --ink:#15171C; --muted:#5A606B; --line:#D9DAD4;
+  --disp:#0B7C96; --dur:#9C6300; --risk:#C23B2B;
+  --shadow:0 1px 2px rgba(21,23,28,.05), 0 12px 32px -18px rgba(21,23,28,.25);
+  --display:"Space Grotesk", "Inter", system-ui, sans-serif;
+  --sans:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#111215; --surface:#181A1F; --surface-2:#21242B; --ink:#ECEEF2; --muted:#9AA1AD; --line:#2E323B;
+    --disp:#4FC6DD; --dur:#F5B23A; --risk:#F2705F;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 14px 36px -16px rgba(0,0,0,.7);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#111215; --surface:#181A1F; --surface-2:#21242B; --ink:#ECEEF2; --muted:#9AA1AD; --line:#2E323B;
+  --disp:#4FC6DD; --dur:#F5B23A; --risk:#F2705F;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 14px 36px -16px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
+:root{
+  --disp-soft:color-mix(in oklab, var(--disp) 16%, transparent);
+  --dur-soft:color-mix(in oklab, var(--dur) 16%, transparent);
+  --risk-soft:color-mix(in oklab, var(--risk) 14%, transparent);
+  --scale:linear-gradient(90deg, var(--disp), color-mix(in oklab, var(--disp), var(--dur)) 50%, var(--dur));
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit}
+a{color:inherit}
+[hidden]{display:none!important}
+
+/* ---------- stage: every slide is a fixed 1600×900 canvas, scaled to fit ---------- */
+.viewport{position:fixed;inset:0;overflow:hidden}
+.stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--s,1));transform-origin:center}
+.slide{position:absolute;inset:0;padding:60px 88px 70px;display:flex;flex-direction:column;gap:26px;background:var(--bg);
+  font-size:21px;line-height:1.45;opacity:0;visibility:hidden;transition:opacity .35s ease, visibility 0s linear .35s}
+.slide.active{opacity:1;visibility:visible;transition:opacity .35s ease}
+.slide > .body{flex:1;min-height:0;display:flex;flex-direction:column;gap:24px}
+.slide .main{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:26px;padding-bottom:12px}
+.sf{position:absolute;left:88px;right:88px;bottom:26px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:13px;letter-spacing:.06em;color:var(--muted)}
+
+.eyebrow{font-family:var(--mono);font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);display:flex;gap:14px;align-items:center}
+.eyebrow .part{color:var(--ink);font-weight:500}
+h1,h2,h3{font-family:var(--display);font-weight:600;letter-spacing:-.02em;margin:0;line-height:1.05}
+h1{font-size:96px;max-width:11ch}
+h2{font-size:54px;max-width:28ch;text-wrap:balance}
+h3{font-size:28px;line-height:1.15}
+p{margin:0}
+.lede{font-size:26px;line-height:1.4;color:var(--muted);max-width:52ch}
+.muted{color:var(--muted)}
+.small{font-size:17px;line-height:1.45}
+.xs{font-size:14.5px;line-height:1.4}
+.mono{font-family:var(--mono)}
+b,strong{font-weight:600}
+.disp{color:var(--disp)} .dur{color:var(--dur)} .risk{color:var(--risk)}
+.row{display:flex;gap:16px;align-items:center}
+.cols{display:grid;gap:28px;min-height:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px 24px;box-shadow:var(--shadow)}
+.tag{display:inline-block;font-family:var(--mono);font-weight:500;font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:6px;background:var(--surface-2);color:var(--muted);white-space:nowrap;align-self:flex-start}
+.tag.disp{background:var(--disp-soft);color:var(--disp)}
+.tag.dur{background:var(--dur-soft);color:var(--dur)}
+.tag.risk{background:var(--risk-soft);color:var(--risk)}
+.quote{margin:0;padding:2px 0 2px 20px;border-left:3px solid var(--line);font-size:20px;line-height:1.4}
+.quote cite{display:block;font-style:normal;font-size:14.5px;color:var(--muted);margin-top:8px}
+.quote.big{font-family:var(--display);font-size:30px;line-height:1.25;letter-spacing:-.01em;border-left-color:var(--ink)}
+.illus{font-family:var(--mono);font-size:13px;color:var(--muted);letter-spacing:.04em}
+svg text{font-family:var(--sans)}
+
+/* step fragments fade in place */
+[data-step]{transition:opacity .4s ease}
+[data-step]:not(.shown){opacity:.1}
+
+/* segmented control */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--surface)}
+.seg button{border:0;background:none;padding:7px 16px;border-radius:999px;cursor:pointer;font-size:15px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+
+/* ---------- chrome ---------- */
+.bar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:8px;
+  padding:6px 8px;border-radius:14px;background:color-mix(in oklab, var(--surface) 92%, transparent);border:1px solid var(--line);box-shadow:var(--shadow);
+  transition:opacity .3s, transform .3s;backdrop-filter:blur(8px);max-width:calc(100vw - 24px)}
+.bar.idle{opacity:0;transform:translate(-50%,8px);pointer-events:none}
+.bar .count{font-family:var(--mono);font-size:13px;color:var(--muted);padding:0 8px;min-width:64px;text-align:center;white-space:nowrap}
+html.embed .bar{bottom:8px;padding:3px 5px;gap:4px;border-radius:11px}
+html.embed .icon-btn{height:28px;min-width:28px;padding:0 6px;font-size:12px}
+html.embed .bar .count{min-width:52px;font-size:12px}
+.rotate-hint{display:none;position:fixed;top:calc(env(safe-area-inset-top,0px) + 16px);left:16px;right:16px;text-align:center;font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--muted)}
+@media (orientation:portrait) and (max-width:600px){html:not(.embed):not(.export) .rotate-hint{display:block}}
+.icon-btn{height:34px;min-width:34px;padding:0 8px;border-radius:9px;border:1px solid transparent;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;font-size:13px;font-family:var(--mono);color:var(--ink);text-decoration:none}
+.icon-btn:hover{background:var(--surface-2)}
+.icon-btn svg{width:16px;height:16px}
+.icon-btn[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.bar .sep{width:1px;height:20px;background:var(--line)}
+@media (max-width:560px){.bar .opt{display:none}}
+
+.notes-panel{position:fixed;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);z-index:25;width:min(460px,calc(100vw - 32px));max-height:60vh;overflow:auto;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:18px 20px;font-size:15.5px;line-height:1.5}
+.notes-panel h4{margin:0 0 8px;font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.notes-panel ul{margin:0;padding-left:18px}
+.notes-panel li{margin:5px 0}
+.notes{display:none}
+
+.overview{position:fixed;inset:0;z-index:30;background:var(--bg);overflow:auto;padding:28px 16px}
+.overview .head{display:flex;justify-content:space-between;align-items:center;max-width:1200px;margin:0 auto 18px;gap:12px}
+.overview .head h2{font-size:30px}
+.overview .tiles{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.overview .tile{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;min-height:92px;display:flex;flex-direction:column;gap:6px}
+.overview .tile:hover,.overview .tile.cur{border-color:var(--ink)}
+.overview .tile .n{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.overview .tile .t{font-family:var(--display);font-size:18px;line-height:1.2}
+.btn{border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:10px;cursor:pointer;font-size:14px}
+kbd{font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--surface)}
+
+/* ---------- 1 · title ---------- */
+.title-grid{display:grid;grid-template-columns:1fr 600px;gap:64px;align-items:center;flex:1}
+.title-meta{font-size:18px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.title-meta b{color:var(--ink);font-weight:600}
+.hint{font-family:var(--mono);font-size:14px;color:var(--muted)}
+.mosaic{display:grid;grid-template-columns:repeat(20,1fr);gap:6px}
+.mosaic i{display:block;aspect-ratio:1;border-radius:3px;background:var(--line)}
+.mosaic i.m{background:var(--disp);opacity:.32}
+.mosaic i.h{background:var(--dur);box-shadow:0 0 0 3px var(--dur-soft)}
+.legend{display:flex;gap:22px;flex-wrap:wrap;font-size:15px;color:var(--muted);margin-top:16px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:14px;height:14px;border-radius:3px;display:inline-block}
+
+/* ---------- 2 · agenda ---------- */
+.agenda{display:grid;grid-template-columns:1fr 1fr;gap:28px;height:400px}
+.agenda .card{cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:18px;padding:30px 32px;transition:border-color .2s}
+.agenda .card:hover{border-color:var(--ink)}
+.agenda .q{font-family:var(--display);font-size:38px;line-height:1.15;letter-spacing:-.015em}
+.agenda .sub{color:var(--muted);font-size:19px;margin-top:auto}
+
+/* ---------- 3 · understanding × execution ---------- */
+.eq{font-family:var(--display);font-size:40px;display:flex;gap:18px;align-items:baseline}
+.eq .op{color:var(--muted)}
+.feeds{display:flex;flex-direction:column;gap:18px}
+.feed h4{margin:0 0 8px;font-family:var(--mono);font-size:14px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-size:16px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.chip.hot{border-color:var(--ink);font-weight:600}
+
+/* ---------- 4 · structure ---------- */
+pre.code{margin:0;font-family:var(--mono);font-variant-ligatures:none;font-size:15.5px;line-height:1.6;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px;white-space:pre;overflow:hidden}
+pre.code .c{color:var(--muted)} pre.code .k{color:var(--disp)} pre.code .s{color:var(--dur)} pre.code .w{color:var(--risk);font-weight:500}
+.code-label{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px;font-size:17px}
+.code-label b{font-weight:600}
+.canvas-box{position:relative;width:100%;height:500px;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.canvas-box canvas{position:absolute;inset:0;width:100%;height:100%}
+.canvas-box .seg{position:absolute;right:14px;top:14px}
+.canvas-box .cap{position:absolute;left:16px;top:16px;font-family:var(--mono);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+
+/* ---------- 5 · two risks ---------- */
+.risk-card{display:flex;flex-direction:column;gap:10px;border-left:4px solid var(--risk)}
+.risk-card h3{font-size:26px}
+.risk-card .ex{font-size:17.5px;color:var(--muted)}
+.risk-card .ex b{color:var(--ink)}
+.risk-card .by{font-size:15.5px;border-top:1px solid var(--line);padding-top:10px;display:flex;gap:10px;align-items:baseline}
+.risk-card .by .mono{font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);flex:none}
+.feeds-arrow{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:14px;color:var(--risk);padding-left:22px}
+.chart-card{display:flex;flex-direction:column;gap:12px}
+.chart-card svg{width:100%;height:auto;display:block}
+.datum{display:flex;gap:18px;align-items:center;border-top:1px solid var(--line);padding-top:14px}
+.datum .num{font-family:var(--display);font-size:40px;line-height:1;font-weight:600;white-space:nowrap}
+
+/* ---------- 6 · rigor ---------- */
+.spectrum{position:relative;height:12px;border-radius:999px;background:var(--scale)}
+.spec-ends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:14px;letter-spacing:.1em;text-transform:uppercase;margin-top:10px}
+.spec-ends .l{color:var(--disp)} .spec-ends .r{color:var(--dur)}
+.spec-pins{position:relative;height:56px}
+.spec-pins span{position:absolute;bottom:0;transform:translateX(-50%);font-size:16px;white-space:nowrap;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.spec-pins span::after{content:"";width:2px;height:16px;background:var(--muted);opacity:.6}
+.rigor-svg{width:100%;height:auto;display:block}
+
+/* ---------- 7 · treemap ---------- */
+.tm{position:relative;width:100%;height:540px}
+.tm button{position:absolute;border:0;border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;
+  background:color-mix(in oklab, var(--c) 26%, var(--surface));box-shadow:inset 0 0 0 1px color-mix(in oklab, var(--c) 45%, transparent);overflow:hidden;transition:box-shadow .2s}
+.tm button:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+.tm button[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--ink)}
+.tm .n{font-weight:600;font-size:16px;line-height:1.2}
+.tm .p{font-family:var(--mono);font-size:12.5px;color:var(--muted)}
+.tm button.sm{padding:8px 9px}.tm button.sm .n{font-size:14px}.tm button.sm .p{font-size:11.5px}
+.meter{display:flex;flex-direction:column;gap:8px}
+.meter .lab{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:17px}
+.meter .lab b{font-family:var(--display);font-size:24px}
+.meter .track{position:relative;height:10px;border-radius:999px;background:var(--scale)}
+.meter .pin{position:absolute;top:-7px;width:24px;height:24px;border-radius:50%;background:var(--surface);border:3px solid var(--ink);transform:translateX(-50%)}
+.split-bar{display:flex;height:22px;border-radius:6px;overflow:hidden;font-family:var(--mono);font-size:12px}
+.split-bar span{display:flex;align-items:center;padding:0 8px;color:var(--bg);font-weight:500}
+.mod-detail{display:flex;flex-direction:column;gap:8px;min-height:150px}
+.mod-detail h3{font-size:24px}
+
+/* ---------- 8 · levers ---------- */
+.lever-scale{position:relative;padding:0 0 4px}
+.lever-arrows{display:grid;grid-template-columns:1fr 1fr;margin-top:14px;gap:28px}
+.lever-arrows div{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+.lever-arrows .a{color:var(--disp)}
+.lever-arrows .b{color:var(--dur);justify-content:flex-end}
+.lever-arrows svg{width:120px;height:16px;flex:none}
+.lever-col{display:flex;flex-direction:column;gap:14px;padding:24px 26px;border-radius:16px;background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--c)}
+.lever-col h3{font-size:30px}
+.lever-col ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:22px 28px}
+.lever-col li b{display:block;font-size:22px}
+.lever-col li span{display:block;color:var(--muted);font-size:18px;line-height:1.4}
+.lever-col .quote{margin-top:10px;font-size:17px}
+
+/* ---------- 9 · chain ---------- */
+.chain{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:16px}
+.node{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px;min-height:220px}
+.node .who{display:flex;align-items:center;gap:12px}
+.node .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:13px;flex:none;border:2px solid var(--ink)}
+.node.machine .av{border-style:dashed;border-color:var(--muted);color:var(--muted)}
+.node .role{font-weight:600;font-size:19px;line-height:1.2}
+.node .act{font-size:15.5px;color:var(--muted);line-height:1.35}
+.node .art{font-size:14.5px;line-height:1.45;background:var(--surface-2);border-radius:8px;padding:10px 12px;margin-top:auto}
+.node.you{border:2px solid var(--risk)}
+.node.you .av{border-color:var(--risk);color:var(--risk)}
+.flow-svg{width:100%;height:auto;display:block}
+
+/* ---------- 10 · reading ---------- */
+.big-num{font-family:var(--display);font-weight:600;font-size:64px;line-height:1;letter-spacing:-.02em}
+.timeline{display:grid;grid-template-columns:auto 1fr;gap:14px 20px;align-items:center}
+.timeline .bar-h{height:28px;border-radius:6px;display:flex;align-items:center;padding:0 10px;font-family:var(--mono);font-size:13px;color:var(--bg);font-weight:500;white-space:nowrap}
+.stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.stat{background:var(--surface-2);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.stat .v{font-family:var(--display);font-size:30px;font-weight:600;line-height:1.05}
+.stat .v small{font-family:var(--sans);font-size:16px;font-weight:400;color:var(--muted)}
+.stat .k{font-size:15px;color:var(--muted);line-height:1.35}
+.rule{border:2px solid var(--ink);border-radius:16px;padding:20px 24px;display:flex;flex-direction:column;gap:6px}
+.rule .tag{background:var(--ink);color:var(--bg)}
+.rule h3{font-size:28px;margin-top:6px}
+
+/* ---------- 11 · quadrant ---------- */
+.quad{display:grid;grid-template-columns:40px 1fr 1fr;grid-template-rows:auto 1fr 1fr;gap:12px;height:530px}
+.quad .xh{font-family:var(--mono);font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:center}
+.quad .yh{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--mono);font-size:14px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:center}
+.qc{border-radius:16px;border:1px solid var(--line);background:var(--surface);padding:18px 22px;display:flex;flex-direction:column;gap:10px}
+.qc .mode{display:flex;align-items:center;gap:12px}
+.qc .mode b{font-family:var(--display);font-size:30px;line-height:1}
+.qc h3{font-size:23px;font-family:var(--sans);font-weight:600;letter-spacing:0}
+.qc p{font-size:16.5px;color:var(--muted)}
+.qc .ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto}
+.qc .ex span{font-size:14px;padding:3px 10px;border-radius:999px;background:var(--surface-2)}
+.qc.hot{border:2px solid var(--risk)}
+
+/* ---------- 12 · communication ---------- */
+.msg{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-size:16px;line-height:1.5;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden}
+.msg .from{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.msg.wall{color:var(--muted);font-size:14px;max-height:280px}
+.msg.wall::after{content:"";position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,var(--surface))}
+.msg.wall h5{margin:4px 0 0;font-size:14px;color:var(--ink)}
+.norms{counter-reset:n;display:flex;flex-direction:column;gap:16px;margin:0;padding:0;list-style:none}
+.norms li{counter-increment:n;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start}
+.norms li::before{content:counter(n);width:32px;height:32px;border-radius:9px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-family:var(--mono);font-size:14px}
+.norms b{display:block;font-size:19px}
+.norms span{color:var(--muted);font-size:16px}
+
+/* ---------- 13 · roles ---------- */
+.role-col{display:flex;flex-direction:column;gap:18px}
+.role-col h3{font-size:30px;padding-bottom:14px;border-bottom:2px solid var(--ink)}
+.role-col ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:28px}
+.role-col li b{display:block;font-size:23px;line-height:1.3}
+.role-col li span{display:block;color:var(--muted);font-size:19px;margin-top:6px}
+
+/* ---------- 14 · answer ---------- */
+.answers{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.answers .a{display:grid;grid-template-columns:330px 150px 1fr;gap:28px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+.answers .a .what{font-size:22px;font-weight:600}
+.answers .a .yn{font-family:var(--display);font-size:56px;font-weight:600;line-height:1}
+.answers .a p{font-size:20px;color:var(--muted)}
+.takehome{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.takehome li{list-style:none;display:flex;flex-direction:column;gap:10px;font-size:19px;line-height:1.35}
+.takehome li::before{content:attr(data-n);font-family:var(--display);font-weight:600;font-size:34px;color:var(--muted)}
+.takehome ol{display:contents}
+
+/* ---------- 15 · sources ---------- */
+.src{columns:2;column-gap:56px;font-size:17px;line-height:1.45}
+.src section{break-inside:avoid;margin-bottom:18px}
+.src h4{margin:0 0 6px;font-family:var(--mono);font-size:13px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.src ul{margin:0;padding-left:18px}
+.src li{margin:4px 0}
+.src a{text-decoration-color:var(--line);text-underline-offset:3px}
+
+/* ---------- export (screenshots) & print (PDF) ---------- */
+html.export .bar, html.export .notes-panel, html.export .screen-only{display:none!important}
+html.export [data-step]{opacity:1!important}
+@page{size:1600px 900px;margin:0}
+@media print{
+  html,body{height:auto;overflow:visible;background:var(--bg)}
+  .viewport{position:static;overflow:visible}
+  .stage{position:static;transform:none;width:1600px;height:auto}
+  .slide{position:relative;width:1600px;height:900px;opacity:1!important;visibility:visible!important;break-after:page;page-break-after:always;transition:none}
+  .slide:last-child{break-after:auto;page-break-after:auto}
+  [data-step]{opacity:1!important}
+  .bar,.notes-panel,.overview,.seg,.screen-only,.rotate-hint{display:none!important}
+  .card,.lever-col{box-shadow:none!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="viewport" id="viewport">
+<main class="stage" id="stage">
+
+<!-- 1 · Title -->
+<section class="slide" data-title="Where should human attention go?" data-section="Intro">
+  <div class="body">
+    <div class="eyebrow">A talk about code quality when agents write the code</div>
+    <div class="title-grid">
+      <div style="display:flex;flex-direction:column;gap:30px">
+        <h1>Where should human attention go?</h1>
+        <p class="lede">Agents write more of our code, and more of our text, every month. Quality still depends on a human understanding the right parts. This talk is about finding those parts.</p>
+        <div class="title-meta"><b>Emil Söderling</b><span>blog.asabla.net · 2026</span></div>
+        <p class="hint screen-only">Press <kbd>→</kbd> to begin · <kbd>N</kbd> notes · <kbd>O</kbd> overview · <kbd>F</kbd> fullscreen</p>
+      </div>
+      <div>
+        <div class="mosaic" id="mosaic" aria-hidden="true"></div>
+        <div class="legend">
+          <span><i style="background:var(--line)"></i>Code nobody needs to read</span>
+          <span><i style="background:var(--disp);opacity:.45"></i>Checked by machines</span>
+          <span><i style="background:var(--dur)"></i>Read by a human</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes"><ul>
+    <li>The picture is the whole argument: a lot of code, most of it checked by machines or by nobody, and a few places that deserve a human's full attention.</li>
+    <li>The question isn't whether to use agents. It's where the scarce thing, a human who understands, should be spent.</li>
+    <li>I'll lean on Max Kanat-Alexander's talk "Does Code Quality Still Matter?" for the framework, and on Joel Spolsky, Martin Fowler and Stephen Toub for evidence and pushback.</li>
+  </ul></aside>
+</section>
+
+<!-- 2 · Agenda -->
+<section class="slide" data-title="Two questions" data-section="Intro">
+  <div class="body">
+    <div class="eyebrow">Agenda</div>
+    <h2>Two questions</h2>
+    <p class="lede">Attention is how we pay for quality. Quality tells us where attention is worth paying.</p>
+    <div class="agenda">
+      <button class="card" data-goto="2">
+        <span class="tag">Part 1 · Quality</span>
+        <span class="q">Which code deserves rigor, and how do we make rigor cheap enough to afford?</span>
+        <span class="sub">Understanding, structure, two risks, and the scale from disposable to durable.</span>
+      </button>
+      <button class="card" data-goto="8">
+        <span class="tag">Part 2 · Attention</span>
+        <span class="q">Where does a human still need to read, in the code and in what we send each other?</span>
+        <span class="sub">Review as the bottleneck, when to read, and text written for nobody.</span>
+      </button>
+    </div>
+  </div>
+  <aside class="notes"><ul>
+    <li>Part 1 is the framework: why quality ever mattered, and how much engineering a given piece of code deserves.</li>
+    <li>Part 2 applies it to daily work: review, and the text we hand each other.</li>
+    <li>The two are linked. If we can say which code is durable, we know where reading pays off.</li>
+  </ul></aside>
+</section>
+
+<!-- 3 · Understanding × execution -->
+<section class="slide" data-title="Understanding × execution" data-section="Part 1 · Quality">
+  <div class="body">
+    <div class="eyebrow"><span class="part">Part 1</span> Why quality ever mattered</div>
+    <h2>Every outcome is understanding × execution</h2>
+    <div class="cols" style="grid-template-columns:1.25fr 1fr;align-items:start">
+      <div class="card" style="display:flex;flex-direction:column;gap:12px">
+        <svg viewBox="0 0 820 360" class="rigor-svg" role="img" aria-label="Three rectangles whose width is understanding and height is execution; their area is the outcome">
+          <g id="uxPanels"></g>
+        </svg>
+        <p class="illus">Width = understanding · height = execution · area = what you get. Illustrative.</p>
+      </div>
+      <div class="feeds">
+        <p class="lede" style="font-size:23px">It's a product, not a sum. Agents make execution tall. If understanding stays thin, the area stays small.</p>
+        <div class="feed"><h4>Feeds understanding</h4><div class="chips"><span class="chip hot">Structure &amp; naming</span><span class="chip">Tests that read as a spec</span><span class="chip">Observability</span><span class="chip">Review</span></div></div>
+        <div class="feed"><h4>Feeds execution</h4><div class="chips"><span class="chip hot">Agents</span><span class="chip">CI &amp; type checks</span><span class="chip">Deploy pipelines</span><span class="chip">Frameworks</span></div></div>
+        <blockquote class="quote">“So the abstractions save us time working, but they don't save us time learning.”<cite>Joel Spolsky, <i>The Law of Leaky Abstractions</i>, 2002</cite></blockquote>
+      </div>
+    </div>
+  </div>
+  <aside class="notes"><ul>
+    <li>Kanat-Alexander's starting point: everything you want from software depends on understanding it and executing on that understanding.</li>
+    <li>It's a product, not a sum. Agents make the execution side very tall. If the understanding side is thin, the result is still small, and sometimes smaller than before.</li>
+    <li>Spolsky's leaky abstractions line fits agents well: an agent is the newest abstraction. It saves time working. It doesn't save anyone the time it takes to understand what came out.</li>
+    <li>Code quality is on the understanding side. It's not there to feel nice, and not mainly for correctness.</li>
+  </ul></aside>
+</section>
+
+<!-- 4 · Structure -->
+<section class="slide" data-title="Structure is why code exists" data-section="Part 1 · Quality">
+  <div class="body">
+    <div class="eyebrow"><span class="part">Part 1</span> Why quality ever mattered</div>
+    <h2>Structure is the reason we write code at all</h2>
+    <div class="cols" style="grid-template-columns:1fr 1fr;align-items:start">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div>
+          <div class="code-label"><b>A component you can name</b><span class="tag disp">one sentence</span></div>
+<pre class="code"><span class="c">// Chromium's URL parser: //url/gurl.h</span>
+GURL url(input);
+<span class="k">if</span> (!url.is_valid() || !url.SchemeIsHTTPOrHTTPS())
+  <span class="k">return</span> std::nullopt;
+<span class="k">return</span> url.host();</pre>
+        </div>
+        <div>
+          <div class="code-label"><b>The same idea, re-derived inline</b><span class="tag risk">every line</span></div>
+<pre class="code"><span class="k">auto</span> start = input.find(<span class="s">"://"</span>);   <span class="w">// "HTTP://"? "ftp://"?</span>
+<span class="k">if</span> (start == std::string::npos) <span class="k">return</span> std::nullopt;
+<span class="k">auto</span> host = input.substr(start + 3);
+host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
+<span class="k">if</span> (<span class="k">auto</span> at = host.rfind(<span class="s">'@'</span>); at != std::string::npos)
+  host = host.substr(at + 1);
+<span class="k">return</span> host.substr(0, host.find(<span class="s">':'</span>)); <span class="w">// [::1]?</span></pre>
+        </div>
+        <p class="small muted">Both return a host. Only one can be described without reading it, and only one gets fixed once, for every caller.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="canvas-box">
+          <canvas id="structCanvas" aria-label="Thousands of dots that either scatter randomly or group into Chromium's top-level components"></canvas>
+          <span class="cap" id="structCap">Chromium, zoomed out</span>
+          <div class="seg" role="group" aria-label="View"><button type="button" data-struct="0" aria-pressed="true">Instructions</button><button type="button" data-struct="1" aria-pressed="false">Components</button></div>
+        </div>
+        <blockquote class="quote">“Any fool can write code that a computer can understand. Good programmers write code that humans can understand.”<cite>Martin Fowler, <i>Refactoring</i>, 1999</cite></blockquote>
+      </div>
+    </div>
+  </div>
+  <aside class="notes"><ul>
+    <li>Kanat-Alexander shows a map of the Chromium codebase. Nobody can describe all of Chromium, but anyone can describe its URL parser. Toggle the view: same parts, but only one version can be reasoned about piece by piece.</li>
+    <li>The code is the same point at small scale. GURL is real Chromium code. Its name is a promise: give me a URL, I'll hand back a valid, canonical host, or tell you it isn't one.</li>
+    <li>The inline version looks fine, works for the demo, and quietly gets uppercase schemes, other schemes and IPv6 literals wrong. A reviewer has to read every line to find that out.</li>
+    <li>This is why "the agent wrote it and the tests pass" isn't the whole story for durable code. Structure is what lets the next person, or the next agent, understand it.</li>
+    <li>The component layout is an illustration using real Chromium top-level directories, not a dependency map.</li>
+  </ul></aside>
+</section>
+
+<!-- 5 · Two risks -->
+<section class="slide" data-title="Every change carries two risks" data-section="Part 1 · Quality" data-steps="3">
+  <div class="body">
+    <div class="eyebrow"><span class="part">Part 1</span> Why quality ever mattered</div>
+    <h2>Every change carries two risks</h2>
+    <div class="cols" style="grid-template-columns:1fr 1.1fr;align-items:start">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card risk-card">
+          <span class="tag risk">Risk 1 · Now</span>
+          <h3>It breaks something.</h3>
+          <p class="ex">A fix for invoice rounding is <b>wrong for currencies without cents</b>.</p>
+          <p class="by"><span class="mono">Caught by</span>tests, monitoring, an annoyed customer</p>
+        </div>
+        <div class="feeds-arrow"><svg width="16" height="34" viewBox="0 0 16 34"><path d="M8 32V4M2 10l6-7 6 7" fill="none" stroke="currentColor" stroke-width="2"/></svg>Risk 2 makes Risk 1 likelier, next time</div>
+        <div class="card risk-card">
+          <span class="tag risk">Risk 2 · Later</span>
+          <h3>It makes the system harder to understand.</h3>
+          <p class="ex">The fix adds <b>a second rounding helper</b> next to the existing one. The next change updates only one of them.</p>
+          <p class="by"><span class="mono">Caught by</span>a human reading the structure. Almost nothing else.</p>
+        </div>
+      </div>
+      <div class="card chart-card">
+        <div class="row" style="justify-content:space-between"><b style="font-size:19px">The Design Stamina Hypothesis</b><span class="tag">After Fowler, 2007</span></div>
+        <svg viewBox="0 0 640 330" role="img" aria-label="Cumulative functionality over time. Neglecting structure starts faster but flattens; keeping structure starts slower and overtakes it at the design payoff line.">
+          <defs><marker id="axArr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5 0 10z" fill="var(--muted)"/></marker></defs>
+          <line x1="50" y1="290" x2="622" y2="290" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#axArr)"/>
+          <line x1="50" y1="290" x2="50" y2="18" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#axArr)"/>
+          <text x="620" y="314" text-anchor="end" font-size="14" fill="var(--muted)">time</text>
+          <text x="38" y="24" text-anchor="end" font-size="14" fill="var(--muted)" transform="rotate(-90 38 24)">functionality delivered</text>
+          <g data-step="1">
+            <path d="M50 290 C 120 200, 200 150, 300 130 S 500 110, 620 104" fill="none" stroke="var(--risk)" stroke-width="3.5" stroke-linecap="round"/>
+            <text x="612" y="96" text-anchor="end" font-size="15" fill="var(--risk)" font-weight="600">neglect structure</text>
+          </g>
+          <g data-step="2">
+            <path d="M50 290 C 150 240, 250 175, 360 125 S 540 50, 620 30" fill="none" stroke="var(--dur)" stroke-width="3.5" stroke-linecap="round"/>
+            <text x="560" y="26" text-anchor="end" font-size="15" fill="var(--dur)" font-weight="600">keep it understandable</text>
+          </g>
+          <g data-step="3">
+            <line x1="352" y1="40" x2="352" y2="290" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 5"/>
+            <rect x="50" y="30" width="302" height="260" fill="var(--disp)" opacity=".07"/>
+            <text x="64" y="54" font-size="14" fill="var(--disp)" font-weight="600">below the line:</text>
+            <text x="64" y="73" font-size="14" fill="var(--disp)">skipping design can pay off</text>
+            <text x="362" y="270" font-size="14" fill="var(--ink)" font-weight="600">design payoff line</text>
+            <text x="362" y="252" font-size="14" fill="var(--muted)">“usually weeks not months”</text>
+          </g>
+        </svg>
+        <div class="datum" data-step="3">
+          <span class="num">2× · 15×</span>
+          <span class="small muted">Across 39 codebases, issues in low-quality code took more than twice as long to resolve, with 15 times the defect density. <span class="xs">Tornhill &amp; Borg, cited by Fowler, 2024</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes"><ul>
+    <li>Kanat-Alexander's claim: every postmortem he has read comes down to two things. The system was too hard to understand, or someone made it harder.</li>
+    <li>Risk 1 is loud. We have lots of machinery for it. Risk 2 is quiet. Almost no tool tells you that a change made the system harder to understand. A human reading the structure does.</li>
+    <li>Step through the chart. Fowler's Design Stamina Hypothesis: neglecting design is faster at first, then flattens. His own words: it's a hypothesis, there's no objective proof. But he puts the payoff line at "usually weeks not months".</li>
+    <li>Below the line is where disposable work lives, which leads into the next slide. The Tornhill and Borg numbers are the closest thing to data we have.</li>
+  </ul></aside>
+</section>
+
+<!-- 6 · Rigor to durability -->
+<section class="slide" data-title="Match rigor to durability, then make it cheap" data-section="Part 1 · Quality" data-steps="1">
+  <div class="body">
+    <div class="eyebrow"><span class="part">Part 1</span> When quality matters</div>
+    <h2>Match rigor to durability, then make rigor cheap</h2>
+    <div class="cols" style="grid-template-columns:1.45fr 1fr;align-items:start">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="spec-pins">
+          <span style="left:6%">One-off script</span><span style="left:26%">Prototype</span><span style="left:48%">Internal report</span><span style="left:71%">Product feature</span><span style="left:93%">Billing ledger</span>
+        </div>
+        <div class="spectrum"></div>
+        <div class="spec-ends"><span class="l">Disposable</span><span class="r">Durable</span></div>
+        <svg class="rigor-svg" id="rigorSvg" viewBox="0 0 860 330" role="img" aria-label="Bars of required rigor rising from disposable to durable, split into human time and automated checks"></svg>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:22px">
+        <blockquote class="quote big">“We will apply engineering rigor to the degree of disposability of the software.”<cite>Max Kanat-Alexander, AI Engineer, 2026</cite></blockquote>
+        <div class="card" data-step="1" style="display:flex;flex-direction:column;gap:8px">
+          <span class="tag dur">The lever</span>
+          <h3>Same rigor, less human time.</h3>
+          <p class="small muted">Push checks into the workflow and the bar stays the same height. Only the human part shrinks. Then guessing wrong about where something sits costs little.</p>
+        </div>
+        <blockquote class="quote small">“Throwaway code is code that you create temporarily solely for the purpose of obtaining something else”<cite>Joel Spolsky, <i>Five Worlds</i>, 2002</cite></blockquote>
+      </div>
+    </div>
+  </div>
+  <aside class="notes"><ul>
+    <li>Four things decide where code sits: consequences of failure, cost of replacement, how many depend on it, and cost of maintenance. All low: disposable. All high: durable.</li>
+    <li>AI makes disposable software common: your own calculator, a planner for one party. Quality there doesn't matter. Durable software isn't going away, there will be more of it, and quality matters more than ever there.</li>
+    <li>Spolsky said something similar in 2002 with "Five Worlds": shrinkwrap, internal, embedded, games and throwaway each deserve different rigor. Nothing new, but agents moved a lot of work into the throwaway world.</li>
+    <li>Press → for the key move. Rigor has a human part and an automated part. Making rigor cheap means moving it from the first to the second. That's the lever the rest of Part 1 is about.</li>
+  </ul></aside>
+</section>
+
+<!-- 7 · A lean, not a label -->
+<section class="slide" data-title="A lean, not a label" data-section="Part 1 · Quality">
+  <div class="body">
+    <div class="eyebrow"><span class="part">Part 1</span> When quality matters<span class="screen-only"> · click a module</span></div>
+    <h2>Disposable or durable is a lean, not a label</h2>
+    <div class="cols" style="grid-template-columns:1.35fr 1fr;align-items:start">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="row" style="justify-content:space-between"><b style="font-size:18px">An invoicing platform, by module</b><span class="illus">Fictional · area = share of the code</span></div>
+        <div class="tm" id="treemap"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div class="meter">
+          <div class="lab"><span>The system as a whole</span><b class="dur">leans durable</b></div>
+          <div class="track"><span class="pin" style="left:80%"></span></div>
+          <span class="xs muted">It holds money, tax and contracts. Failure hurts.</span>
+        </div>
+        <div class="meter">
+          <div class="lab"><span>Most of its code</span><b class="disp" id="dispShare">leans disposable</b></div>
+          <div class="split-bar" id="splitBar"></div>
+        </div>
+        <div class="card mod-detail" id="modDetail"></div>
+        <p class="small"><b>Context moves things.</b> <span class="muted">The same coding agent drew 0.37 review comments per 100 lines in a greenfield SDK, and 3.73 in <span class="mono">dotnet/runtime</span>.</span> <span class="xs muted">Toub, 2026</span></p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes"><ul>
+    <li>Disposability is a property of a component, not only of an app. This made-up invoicing platform leans durable as a system. Most of its code by volume leans disposable.</li>
+    <li>Click through: data mapping and admin screens can be generated end to end. Tax rules and the ledger deserve a human who owns the specification.</li>
+    <li>Watch the migration scripts: cheap to write and thrown away after running, but irreversible on production data. Consequences alone can pull something towards durable. When unsure, lean durable.</li>
+    <li>Context moves things too. A CSV export is disposable for one analysis, and durable once finance closes the month on it. Things drift towards durable as they gain dependents, and nobody announces it.</li>
+    <li>The dotnet/runtime numbers are from Stephen Toub's ten-month report on the Copilot coding agent: about ten times more review per line in the mature, durable repo than in a greenfield one started in 2025.</li>
+  </ul></aside>
+</section>
+
+<!-- 8 · Levers -->
+<section class="slide" data-title="Two levers" data-section="Part 1 · Quality">
+  <div class="body">
+    <div class="eyebrow"><span class="part">Part 1</span> How much engineering it demands</div>
+    <h2>Two levers that free up attention</h2>
+    <div class="lever-scale">
+      <div class="spectrum"></div>
+      <div class="lever-arrows">
+        <div class="a"><svg viewBox="0 0 120 16"><path d="M118 8H4M10 2L3 8l7 6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>A · move work towards disposable</div>
+        <div class="b">B · make the durable end cheaper<svg viewBox="0 0 120 16"><path d="M2 8h114M110 2l7 6-7 6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></div>
+      </div>
+    </div>
+    <div class="cols" style="grid-template-columns:1fr 1fr">
+      <div class="lever-col" style="--c:var(--disp)">
+        <h3 class="disp">Make more things disposable</h3>
+        <ol>
+          <li><b>Isolate it</b><span>Its own sandbox. No customer or personal data.</span></li>
+          <li><b>Let nothing depend on it</b><span>No calls in from production systems.</span></li>
+          <li><b>Keep a durable fallback</b><span>If the quick tool fails, the core path still works.</span></li>
+          <li><b>Give it an end date</b><span>Built for one task, then deleted.</span></li>
+        </ol>
+        <blockquote class="quote">“often the best code you can write now is code you'll discard in a couple of years time.”<cite>Martin Fowler, <i>Sacrificial Architecture</i>, 2014</cite></blockquote>
+      </div>
+      <div class="lever-col" style="--c:var(--dur)">
+        <h3 class="dur">Make rigor cheap</h3>
+        <ol>
+          <li><b>Standardize</b><span>One way to do a thing is one less thing to reason about.</span></li>
+          <li><b>Checks in the workflow</b><span>Nobody opts in. Fast, with few false positives.</span></li>
+          <li><b>Easy testing</b><span>Shared fakes and fixtures. Agents can build them.</span></li>
+          <li><b>Strict from day one</b><span>Cheaper than the cleanup at 100,000 lines.</span></li>
+        </ol>
+        <blockquote class="quote">“preparation matters more than the model.” Agent success in <span class="mono">dotnet/runtime</span> went from 38% to 69% once it could build and test.<cite>Stephen Toub, <i>Ten Months with Copilot Coding Agent in dotnet/runtime</i>, 2026</cite></blockquote>
+      </div>
+    </div>
+  </div>
+  <aside class="notes"><ul>
+    <li>Two levers, one for each end of the scale. A moves work to the disposable end, where it needs little attention. B lowers the price of rigor at the durable end.</li>
+    <li>Lever A is what Kanat-Alexander calls a new discipline of software engineering: building places where speed can't leak into production. Fowler's Sacrificial Architecture is the older version of the idea. His caveat matters: knowing code is sacrificial doesn't mean abandoning its internal quality.</li>
+    <li>Lever B is about the agent and the human at once. Every standard removes possibilities to reason about. Checks that just run cost no attention.</li>
+    <li>Toub's dotnet/runtime numbers are the best evidence: at launch the agent couldn't build or run tests. Fixing the environment and writing down the conventions took success from 38% to 69%. That came from preparation, not from a better model.</li>
+  </ul></aside>
+</section>
+
+<!-- 9 · Chain -->
+<section class="slide" data-title="A PR nobody upstream understood" data-section="Part 2 · Attention" data-steps="7">
+  <div class="body">
+    <div class="eyebrow"><span class="part">Part 2</span> Where does a human need to read?<span class="screen-only"> · press → to step</span></div>
+    <h2>A PR nobody upstream understood</h2>
+    <div class="chain">
+      <div class="node" data-step="1"><div class="who"><span class="av">EU</span><div><div class="role">End user</div><div class="act">Notices a problem</div></div></div><div class="art">“Tax on some invoices looks wrong after the year change.”</div></div>
+      <div class="node machine" data-step="2"><div class="who"><span class="av">AI</span><div><div class="role">Model</div><div class="act">Expands it into a bug report</div></div></div><div class="art">Summary, impact, steps, “likely root causes”, acceptance criteria</div></div>
+      <div class="node" data-step="3"><div class="who"><span class="av">D</span><div><div class="role">Developer</div><div class="act">Pastes it to an agent: “fix this”</div></div></div><div class="art">Nothing added, nothing checked</div></div>
+      <div class="node machine" data-step="4"><div class="who"><span class="av">AG</span><div><div class="role">Agent</div><div class="act">Changes code, opens a PR</div></div></div><div class="art">A large diff and a long, confident description</div></div>
+      <div class="node you" data-step="5"><div class="who"><span class="av">You</span><div><div class="role">Reviewer</div><div class="act">“Can you take a look?”</div></div></div><div class="art">Must judge the problem <i>and</i> the fix</div></div>
+    </div>
+    <svg class="flow-svg" viewBox="0 0 1424 170" data-step="6" role="img" aria-label="Text handed on grows at every step, while understanding stays near zero until the reviewer">
+      <text x="0" y="18" style="font-family:var(--mono)" font-size="14" letter-spacing="1.4" fill="var(--muted)">TEXT HANDED ON</text>
+      <path d="M0 74 L 1424 30 L 1424 74 Z" fill="var(--muted)" opacity=".18"/>
+      <g style="font-family:var(--mono)" font-size="13" fill="var(--muted)">
+        <text x="134" y="66" text-anchor="middle">1 sentence</text><text x="420" y="66" text-anchor="middle">a full report</text><text x="712" y="66" text-anchor="middle">the same report</text><text x="1004" y="66" text-anchor="middle">diff + essay</text><text x="1290" y="66" text-anchor="middle">all of it</text>
+      </g>
+      <text x="0" y="112" style="font-family:var(--mono)" font-size="14" letter-spacing="1.4" fill="var(--muted)">UNDERSTANDING OF PROBLEM &amp; FIX</text>
+      <path d="M0 150 L 240 150 L 300 166 L 1150 166 L 1200 128" fill="none" stroke="var(--muted)" stroke-width="3"/>
+      <path d="M1200 128 L 1424 128" fill="none" stroke="var(--risk)" stroke-width="5" stroke-linecap="round"/>
+      <g font-size="14" fill="var(--muted)"><text x="134" y="142" text-anchor="middle">the symptom</text><text x="712" y="158" text-anchor="middle">nobody, really</text></g>
+      <text x="1290" y="118" text-anchor="middle" font-size="15" font-weight="600" fill="var(--risk)">has to, alone</text>
+    </svg>
+    <p class="quote big" data-step="7" style="max-width:40ch">Every step was reasonable. Together they moved all the understanding onto the last person.</p>
+  </div>
+  <aside class="notes"><ul>
+    <li>A composite scenario. Each step is normal and reasonable on its own.</li>
+    <li>The model makes the report longer, not truer. The developer passes it on. The agent pattern-matches a fix. The PR description is long and confident.</li>
+    <li>The bottom line shows the honest version. The amount of text grows at every step. The amount of understanding doesn't, until it lands on the reviewer all at once.</li>
+    <li>More text along the way did not mean more understanding. Often it meant less, because it looked finished.</li>
+  </ul></aside>
+</section>
+
+<!-- 10 · Reading is the bottleneck -->
+<section class="slide" data-title="Writing got cheap. Reading didn't." data-section="Part 2 · Attention">
+  <div class="body">
+    <div class="eyebrow"><span class="part">Part 2</span> Where does a human need to read?</div>
+    <h2>Writing got cheap. Reading didn't.</h2>
+    <div class="cols" style="grid-template-columns:1fr 1fr;align-items:start">
+      <div class="card" style="display:flex;flex-direction:column;gap:18px">
+        <span class="tag">One afternoon in dotnet/runtime</span>
+        <div class="timeline">
+          <span class="small">Writing</span><div><div class="bar-h" style="width:22%;background:var(--disp)">9 PRs</div></div>
+          <span class="small">Reviewing</span><div><div class="bar-h" style="width:100%;background:var(--risk)">5 to 9 hours of careful review</div></div>
+        </div>
+        <p class="small muted">Stephen Toub opened nine agent PRs from his phone before a flight. Each needed “at least 30 to 60 minutes” of careful review, spread across colleagues with their own work.</p>
+        <blockquote class="quote">“One person with good judgment and a phone can generate PRs faster than a team can review them.”<cite>Stephen Toub, 2026</cite></blockquote>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="stat-grid">
+          <div class="stat"><span class="v">878</span><span class="k">agent PRs over ten months</span></div>
+          <div class="stat"><span class="v">67.9% <small>vs 87.1%</small></span><span class="k">success, agent vs Microsoft engineers</span></div>
+          <div class="stat"><span class="v">16.5 <small>vs 12.4</small></span><span class="k">review comments per merged PR</span></div>
+          <div class="stat"><span class="v">0.6% <small>vs 0.8%</small></span><span class="k">of merged PRs later reverted</span></div>
+        </div>
+        <div class="rule">
+          <span class="tag">Ground rule</span>
+          <h3>The author can explain the intent and what the change does, without the agent in the room.</h3>
+          <p class="small muted">Using an agent is fine. Handing the understanding to the reviewer is not.</p>
+        </div>
+      </div>
+    </div>
+    <blockquote class="quote">“It's harder to read code than to write it.”<cite>Joel Spolsky, <i>Things You Should Never Do, Part I</i>, 2000</cite></blockquote>
+  </div>
+  <aside class="notes"><ul>
+    <li>Spolsky called it a fundamental law of programming in 2000. Agents made the gap much wider: writing is now nearly free, and reading costs what it always did.</li>
+    <li>Toub's report is the best public data I know of on agents in a large durable codebase. 878 agent PRs in ten months. A lower success rate than humans, more review per PR, and a revert rate that is no worse. In his words, the bottleneck has moved.</li>
+    <li>The revert rate is the interesting one: quality held, because humans carried the review. That load lands on a few experts. In his data the top two reviewers wrote over a third of all comments.</li>
+    <li>The ground rule is the cheapest fix for the chain on the previous slide. It moves understanding back to the author without banning agents.</li>
+  </ul></aside>
+</section>
+
+<!-- 11 · When to read -->
+<section class="slide" data-title="When does a human need to read the code?" data-section="Part 2 · Attention">
+  <div class="body">
+    <div class="eyebrow"><span class="part">Part 2</span> Where does a human need to read?</div>
+    <div class="row" style="justify-content:space-between;align-items:flex-end">
+      <h2>When does a human need to read the code?</h2>
+      <span class="illus" style="text-align:right">Axes after Böckeler's risk factors<br>Modes from Wilsenach's Ship / Show / Ask</span>
+    </div>
+    <div class="quad">
+      <span></span><span class="xh">Low impact if wrong</span><span class="xh">High impact if wrong</span>
+      <span class="yh">Fails silently</span>
+      <div class="qc"><div class="mode"><span class="tag">Show</span><b>Sample the output</b></div><p>Don't read the code. Check what it produces. Would anyone notice if it were quietly wrong for a month?</p><div class="ex"><span>Internal reports</span><span>Analytics queries</span><span>UI copy</span></div></div>
+      <div class="qc hot"><div class="mode"><span class="tag risk">Ask</span><b class="risk">Read every line</b></div><p>A human owns the specification and the test cases. Beware agent tests that lock in wrong behaviour: they “create false confidence”.</p><div class="ex"><span>Tax &amp; money</span><span>Permissions</span><span>Personal data</span><span>Migrations</span></div></div>
+      <span class="yh">Fails loudly</span>
+      <div class="qc"><div class="mode"><span class="tag disp">Ship</span><b class="disp">Let machines check</b></div><p>Types, tests and lint do the reviewing. A human glances at behaviour. Generate it all the way.</p><div class="ex"><span>DB-to-UI mapping</span><span>CRUD</span><span>UI wiring</span></div></div>
+      <div class="qc"><div class="mode"><span class="tag dur">Ask</span><b class="dur">Review the tests, then the diff</b></div><p>First check that the tests that would catch a failure exist and run. Then read the diff for blast radius.</p><div class="ex"><span>API contracts</span><span>Integrations</span><span>Hot paths</span></div></div>
+    </div>
+    <p class="small"><b>In every cell, read the structure:</b> <span class="muted">new dependencies, new patterns, crossed boundaries. You can skip generated lines. You can't skip the shape they give the system.</span></p>
+  </div>
+  <aside class="notes"><ul>
+    <li>Two questions decide how much reading a change needs: how bad is it if this is wrong, and would we notice? Birgitta Böckeler uses the same factors (impact, probability, detectability) to decide whether to use AI at all, and how closely to review. Her sanity check: would you ship this if you were on call tonight?</li>
+    <li>Silent failures are where human reading pays off most, because no check will tell you. Toub's warning belongs here: agents write tests that assert the current, wrong behaviour. Those tests make future correct fixes look like regressions.</li>
+    <li>Ship / Show / Ask is Rouan Wilsenach's: merge directly, merge and show afterwards, or ask before merging. It gives each cell a concrete review mode.</li>
+    <li>The structure line protects durable systems from Risk 2, even when every individual change looks harmless.</li>
+  </ul></aside>
+</section>
+
+<!-- 12 · Communication -->
+<section class="slide" data-title="Who is this text for?" data-section="Part 2 · Attention">
+  <div class="body">
+    <div class="eyebrow"><span class="part">Part 2</span> Attention beyond code</div>
+    <h2>Who is this text actually for?</h2>
+    <svg class="flow-svg" viewBox="0 0 1424 110" role="img" aria-label="Expert A asks a model, pastes 1,200 words to Expert B, who asks a model to summarise it">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5 0 10z" fill="var(--muted)"/></marker></defs>
+      <g font-size="17" fill="var(--ink)">
+        <circle cx="60" cy="50" r="34" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="60" y="56" text-anchor="middle" font-weight="600">A</text><text x="60" y="104" text-anchor="middle" font-size="14" fill="var(--muted)">expert</text>
+        <line x1="100" y1="50" x2="236" y2="50" stroke="var(--muted)" stroke-width="2" marker-end="url(#ah)"/>
+        <rect x="246" y="18" width="150" height="64" rx="12" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/><text x="321" y="56" text-anchor="middle" fill="var(--muted)">model</text>
+        <line x1="400" y1="50" x2="536" y2="50" stroke="var(--muted)" stroke-width="2" marker-end="url(#ah)"/>
+        <rect x="546" y="14" width="330" height="72" rx="12" fill="var(--surface-2)"/><text x="711" y="46" text-anchor="middle" font-weight="600">1,200 pasted words</text><text x="711" y="70" text-anchor="middle" font-size="14" fill="var(--muted)">nobody reads this part</text>
+        <line x1="880" y1="50" x2="1016" y2="50" stroke="var(--muted)" stroke-width="2" marker-end="url(#ah)"/>
+        <rect x="1026" y="18" width="150" height="64" rx="12" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/><text x="1101" y="56" text-anchor="middle" fill="var(--muted)">model</text>
+        <line x1="1180" y1="50" x2="1316" y2="50" stroke="var(--muted)" stroke-width="2" marker-end="url(#ah)"/>
+        <circle cx="1362" cy="50" r="34" fill="none" stroke="var(--ink)" stroke-width="2"/><text x="1362" y="56" text-anchor="middle" font-weight="600">B</text><text x="1362" y="104" text-anchor="middle" font-size="14" fill="var(--muted)">expert</text>
+      </g>
+    </svg>
+    <div class="cols" style="grid-template-columns:1fr 1fr 1.1fr;align-items:start">
+      <div class="msg wall">
+        <div class="from">The paste <span class="tag risk">1,200 words</span></div>
+        <p>Great question! Caching is a powerful technique that can significantly improve performance, but it also introduces complexity. Here's a comprehensive overview of the key considerations.</p>
+        <h5>1. Overview</h5><p>Caching stores frequently accessed data in a faster storage layer…</p>
+        <h5>2. Key considerations</h5><p>Performance, consistency, scalability…</p>
+        <h5>3. Strategies</h5><p>Cache-aside, write-through, write-behind…</p>
+      </div>
+      <div class="msg">
+        <div class="from">Expertise first <span class="tag disp">62 words</span></div>
+        <p>I'd skip caching for now. The slow part is an N+1 query in <span class="mono">PropertyRepository</span>, not the reads. Fixing it locally took the page from 1.8 s to 0.2 s.</p>
+        <p>The chat where I compared options: <span class="mono disp">[link]</span></p>
+        <p class="muted">Not verified: the nightly batch.</p>
+      </div>
+      <ol class="norms">
+        <li><div><b>Lead with your own words</b><span>Your conclusion, as the expert you are.</span></div></li>
+        <li><div><b>Link the conversation, don't paste it</b><span>The reader can dig in if they want to.</span></div></li>
+        <li><div><b>Say what you didn't verify</b><span>The part a model can't add for you.</span></div></li>
+        <li><div><b>Don't send what you wouldn't read</b><span>Tickets and PR descriptions included.</span></div></li>
+      </ol>
+    </div>
+    <blockquote class="quote">“I want understanding to grow in my brain, not the LLM's transient session.”<cite>Martin Fowler, <i>Fragments</i>, April 2026</cite></blockquote>
+  </div>
+  <aside class="notes"><ul>
+    <li>The chain from the PR slide happens in chat too. A wall of text pasted from a model won't be read. It'll be fed back into one. Two experts, two models, no expertise exchanged.</li>
+    <li>This isn't anti-AI. Using a model to think something through is great. The agreement is about what we hand to each other.</li>
+    <li>Compare the two messages: same tool, same question. The second carries expertise, evidence, a link to the reasoning, and an honest gap.</li>
+    <li>HBR's 2025 "workslop" survey: about 40% of US desk workers said they'd received this kind of content in the past month, and estimated each instance cost them about two hours. It's self-reported and the method has been criticised, so treat it as a signal, not a measurement.</li>
+  </ul></aside>
+</section>
+
+<!-- 13 · Roles -->
+<section class="slide" data-title="What this means for you" data-section="What now">
+  <div class="body">
+    <div class="eyebrow">What now</div>
+    <h2>What this means for…</h2>
+    <div class="cols" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:48px;align-items:start">
+      <div class="role-col"><h3>Developers</h3><ul>
+        <li><b>Explain it without the agent</b><span>If you can't say what the change does and why, it isn't ready for review.</span></li>
+        <li><b>Write the PR description yourself</b><span>What changed and why, in your own words. Point the reviewer at what you didn't verify.</span></li>
+        <li><b>Read where it counts</b><span>Silent, high-impact code and anything that changes the structure. Let machines check the rest.</span></li>
+      </ul></div>
+      <div class="role-col"><h3>Team leads</h3><ul>
+        <li><b>Plan for review, not output</b><span>Writing got cheap. Reading is the capacity you're actually managing.</span></li>
+        <li><b>Name owners for code that must be read</b><span>Required reviewers on the silent, high-impact paths.</span></li>
+        <li><b>Model the norm</b><span>Your own messages set expectations faster than any policy.</span></li>
+      </ul></div>
+      <div class="role-col"><h3>Decision makers</h3><ul>
+        <li><b>Decide which systems are durable</b><span>And fund them like it: owners, standards, time for structure.</span></li>
+        <li><b>Invest in cheap rigor</b><span>Standards, shared tooling and test infrastructure pay off on every change, by people or agents.</span></li>
+        <li><b>Build safe places for disposable work</b><span>Sandboxes without customer data let people move fast without risk.</span></li>
+      </ul></div>
+    </div>
+  </div>
+  <aside class="notes"><ul>
+    <li>Three audiences, three asks each. Pick the column for whoever is in the room, or go through all three.</li>
+    <li>Developers: the ground rule and the quadrant, in practice.</li>
+    <li>Team leads: if you only measure throughput, a fast merge of high-impact code looks like a win when it's a risk.</li>
+    <li>Decision makers: the asks are about investment and norms, not specific tools. Both levers from Part 1 are investments only they can make.</li>
+  </ul></aside>
+</section>
+
+<!-- 14 · Answer -->
+<section class="slide" data-title="Does code quality still matter?" data-section="What now">
+  <div class="body">
+    <div class="eyebrow">Not just “it depends”</div>
+    <h2>So, does code quality still matter?</h2>
+    <div class="answers">
+      <div class="a"><span class="what">For disposable code</span><span class="yn disp">No.</span><p>Generate it, check that it does the job, and throw it away.</p></div>
+      <div class="a"><span class="what">For durable code</span><span class="yn dur">Yes.</span><p>More than ever. That's where human reading belongs.</p></div>
+      <div class="a"><span class="what">Must it be expensive?</span><span class="yn">No.</span><p>Standards, checks in the workflow, easy tests and strictness make it cheap.</p></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:16px;margin-top:8px">
+      <span class="tag">Questions to take home</span>
+      <ul class="takehome" style="margin:0;padding:0">
+        <li data-n="01">Which parts of your system would you want a human to have read line by line?</li>
+        <li data-n="02">Could the author of your last merged PR explain it without the agent?</li>
+        <li data-n="03">Where is disposable code quietly becoming durable?</li>
+        <li data-n="04">What one check could run in your workflow tomorrow so nobody has to remember it?</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="notes"><ul>
+    <li>Kanat-Alexander's answer to his own title, in three lines. It's not "it depends". It depends on one thing: how durable the code is.</li>
+    <li>The questions are the real asks. Each maps to a slide: the quadrant, the ground rule, the treemap, and lever B.</li>
+  </ul></aside>
+</section>
+
+<!-- 15 · Sources -->
+<section class="slide" data-title="Sources" data-section="Sources">
+  <div class="body">
+    <div class="eyebrow">Sources &amp; further reading</div>
+    <h2>Sources</h2>
+    <div class="src">
+      <section><h4>The frame</h4><ul>
+        <li>Max Kanat-Alexander, <a href="https://www.youtube.com/watch?v=bU5gDVyu_28" target="_blank" rel="noopener">“Does Code Quality Still Matter? It Depends on This”</a>, AI Engineer, 2026. Part 1 and the closing answer summarise and paraphrase this talk.</li>
+      </ul></section>
+      <section><h4>Joel Spolsky</h4><ul>
+        <li><a href="https://www.joelonsoftware.com/2000/04/06/things-you-should-never-do-part-i/" target="_blank" rel="noopener">Things You Should Never Do, Part I</a>, 2000</li>
+        <li><a href="https://www.joelonsoftware.com/2002/05/06/five-worlds/" target="_blank" rel="noopener">Five Worlds</a>, 2002</li>
+        <li><a href="https://www.joelonsoftware.com/2002/11/11/the-law-of-leaky-abstractions/" target="_blank" rel="noopener">The Law of Leaky Abstractions</a>, 2002</li>
+      </ul></section>
+      <section><h4>Martin Fowler &amp; martinfowler.com</h4><ul>
+        <li>Martin Fowler, <i>Refactoring</i>, Addison-Wesley, 1999</li>
+        <li>Martin Fowler, <a href="https://martinfowler.com/bliki/DesignStaminaHypothesis.html" target="_blank" rel="noopener">Design Stamina Hypothesis</a>, 2007</li>
+        <li>Martin Fowler, <a href="https://martinfowler.com/articles/is-quality-worth-cost.html" target="_blank" rel="noopener">Is High Quality Software Worth the Cost?</a>, 2019, with the 2024 addendum on Tornhill &amp; Borg</li>
+        <li>Martin Fowler, <a href="https://martinfowler.com/bliki/SacrificialArchitecture.html" target="_blank" rel="noopener">Sacrificial Architecture</a>, 2014</li>
+        <li>Martin Fowler, <a href="https://martinfowler.com/fragments/2026-04-29.html" target="_blank" rel="noopener">Fragments: April 29, 2026</a></li>
+        <li>Birgitta Böckeler, <a href="https://martinfowler.com/articles/exploring-gen-ai/to-vibe-or-not-vibe.html" target="_blank" rel="noopener">To vibe or not to vibe</a>, 2025</li>
+        <li>Rouan Wilsenach, <a href="https://martinfowler.com/articles/ship-show-ask.html" target="_blank" rel="noopener">Ship / Show / Ask</a>, 2021</li>
+        <li>Margaret-Anne Storey on cognitive debt, in Fowler's <a href="https://martinfowler.com/fragments/2026-04-02.html" target="_blank" rel="noopener">Fragments: April 2, 2026</a></li>
+      </ul></section>
+      <section><h4>Stephen Toub</h4><ul>
+        <li><a href="https://devblogs.microsoft.com/dotnet/ten-months-with-cca-in-dotnet-runtime/" target="_blank" rel="noopener">Ten Months with Copilot Coding Agent in dotnet/runtime</a>, .NET Blog, March 2026</li>
+        <li><a href="https://github.blog/ai-and-ml/generative-ai/migrating-the-github-copilot-runtime-to-rust-using-copilot/" target="_blank" rel="noopener">Migrating the GitHub Copilot runtime to Rust, using Copilot</a>, GitHub Blog, September 2026</li>
+      </ul></section>
+      <section><h4>Also</h4><ul>
+        <li>K. Niederhoffer et al., <a href="https://hbr.org/2025/09/ai-generated-workslop-is-destroying-productivity" target="_blank" rel="noopener">AI-Generated “Workslop” Is Destroying Productivity</a>, HBR, 2025. For a critique of the method: Jason Collins, <a href="https://www.jasoncollins.blog/posts/is-there-an-ai-workslop-problem" target="_blank" rel="noopener">Is there an AI workslop problem?</a></li>
+        <li>Chromium source: <a href="https://source.chromium.org/chromium/chromium/src/+/main:url/gurl.h" target="_blank" rel="noopener">url/gurl.h</a></li>
+      </ul></section>
+      <section><h4>Notes</h4><ul>
+        <li>The understanding × execution panels, the rigor bars, the invoicing platform and the PR chain are illustrations made for this talk, not measurements.</li>
+      </ul></section>
+    </div>
+  </div>
+  <aside class="notes"><ul>
+    <li>External evidence: Kanat-Alexander's talk, Toub's data, the Tornhill and Borg study, and the HBR survey. Everything model-like is labelled illustrative.</li>
+  </ul></aside>
+</section>
+
+</main>
+</div>
+
+<!-- chrome -->
+<nav class="bar" id="bar" aria-label="Slide navigation">
+  <button class="icon-btn" id="prevBtn" aria-label="Previous"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <span class="count" id="count"></span>
+  <button class="icon-btn" id="nextBtn" aria-label="Next"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <span class="sep"></span>
+  <button class="icon-btn opt" id="notesBtn" aria-label="Speaker notes (N)" aria-pressed="false"><svg viewBox="0 0 16 16"><path d="M3 4h10M3 8h10M3 12h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+  <button class="icon-btn opt" id="overviewBtn" aria-label="Overview (O)"><svg viewBox="0 0 16 16"><path d="M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
+  <button class="icon-btn" id="themeBtn" aria-label="Toggle theme (T)"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg></button>
+  <a class="icon-btn opt" id="pdfBtn" href="where-attention-goes.pdf" download aria-label="Download PDF">PDF</a>
+  <button class="icon-btn" id="fsBtn" aria-label="Fullscreen (F)"><svg viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+</nav>
+<p class="rotate-hint">Turn your phone sideways for larger slides</p>
+<div class="notes-panel" id="notesPanel" hidden><h4>Speaker notes</h4><div id="notesBody"></div></div>
+<div class="overview" id="overview" hidden>
+  <div class="head"><h2>Overview</h2><button class="btn" id="overviewClose">Close <kbd>Esc</kbd></button></div>
+  <div class="tiles" id="tiles"></div>
+</div>
+
+<script>
+(() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const root = document.documentElement;
+  const params = new URLSearchParams(location.search);
+  const EXPORT = params.has('export');
+  const EMBED = params.has('embed') || window.self !== window.top;
+  if (EXPORT) root.classList.add('export');
+  if (EMBED) root.classList.add('embed');
+
+  /* theme: ?theme= wins, then the viewer's last choice, then the OS */
+  const themeParam = params.get('theme');
+  if (themeParam === 'light' || themeParam === 'dark') root.dataset.theme = themeParam;
+  else { try { const t = localStorage.getItem('wag-theme'); if (t) root.dataset.theme = t; } catch (e) {} }
+
+  const slides = $$('.slide');
+  const stepState = slides.map(() => 0);
+  let cur = 0;
+
+  /* everything after the heading goes into a .main area that centres vertically */
+  slides.forEach(s => {
+    const body = $('.body', s), kids = [...body.children];
+    const hi = kids.findIndex(k => k.matches('h2') || k.querySelector(':scope > h2'));
+    if (hi < 0) return;
+    const main = document.createElement('div'); main.className = 'main';
+    kids.slice(hi + 1).forEach(k => main.appendChild(k));
+    body.appendChild(main);
+  });
+
+  /* per-slide footer */
+  slides.forEach((s, i) => {
+    const f = document.createElement('footer'); f.className = 'sf';
+    f.innerHTML = `<span>Where should human attention go?</span><span>blog.asabla.net · ${String(i + 1).padStart(2, '0')} / ${slides.length}</span>`;
+    s.appendChild(f);
+  });
+
+  /* scale the 1600×900 stage to the viewport */
+  const stage = $('#stage');
+  function fit() {
+    const s = Math.min(innerWidth / 1600, innerHeight / 900);
+    stage.style.setProperty('--s', s);
+  }
+  addEventListener('resize', fit); fit();
+
+  /* ---------- navigation ---------- */
+  const maxSteps = i => +slides[i].dataset.steps || 0;
+  function applySteps(i) {
+    const n = stepState[i];
+    $$('[data-step]', slides[i]).forEach(el => el.classList.toggle('shown', +el.dataset.step <= n));
+    slides[i].dispatchEvent(new CustomEvent('step', { detail: n }));
+  }
+  function render() {
+    slides.forEach((s, i) => {
+      s.classList.toggle('active', i === cur);
+      s.setAttribute('aria-hidden', String(i !== cur));
+      s.inert = i !== cur;
+    });
+    $('#count').textContent = `${cur + 1} / ${slides.length}`;
+    $('#notesBody').innerHTML = ($('.notes', slides[cur]) || {}).innerHTML || '<p class="muted">No notes.</p>';
+    applySteps(cur);
+    history.replaceState(null, '', location.search + '#' + (cur + 1));
+  }
+  function go(i, atEnd = false) {
+    if (i < 0 || i >= slides.length) return;
+    cur = i;
+    stepState[i] = atEnd || EXPORT ? maxSteps(i) : 0;
+    render();
+  }
+  function next() { if (stepState[cur] < maxSteps(cur)) { stepState[cur]++; applySteps(cur); } else go(cur + 1); }
+  function prev() { if (stepState[cur] > 0) { stepState[cur]--; applySteps(cur); } else go(cur - 1, true); }
+  $('#nextBtn').onclick = next;
+  $('#prevBtn').onclick = prev;
+  $$('[data-goto]').forEach(b => b.onclick = () => go(+b.dataset.goto));
+
+  const notesPanel = $('#notesPanel'), notesBtn = $('#notesBtn');
+  const toggleNotes = () => { notesPanel.hidden = !notesPanel.hidden; notesBtn.setAttribute('aria-pressed', String(!notesPanel.hidden)); };
+  notesBtn.onclick = toggleNotes;
+
+  const overview = $('#overview'), tiles = $('#tiles');
+  function openOverview() {
+    tiles.innerHTML = '';
+    slides.forEach((s, i) => {
+      const t = document.createElement('button');
+      t.className = 'tile' + (i === cur ? ' cur' : '');
+      t.innerHTML = `<span class="n">${String(i + 1).padStart(2, '0')} · ${s.dataset.section || ''}</span><span class="t"></span>`;
+      t.querySelector('.t').textContent = s.dataset.title;
+      t.onclick = () => { overview.hidden = true; go(i); };
+      tiles.appendChild(t);
+    });
+    overview.hidden = false;
+    tiles.children[cur]?.focus();
+  }
+  $('#overviewBtn').onclick = openOverview;
+  $('#overviewClose').onclick = () => overview.hidden = true;
+
+  function toggleTheme() {
+    const isDark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = isDark ? 'light' : 'dark';
+    try { localStorage.setItem('wag-theme', root.dataset.theme); } catch (e) {}
+    document.dispatchEvent(new Event('themechange'));
+  }
+  $('#themeBtn').onclick = toggleTheme;
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => document.dispatchEvent(new Event('themechange')));
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  }
+  $('#fsBtn').onclick = toggleFullscreen;
+  if (!document.fullscreenEnabled) $('#fsBtn').hidden = true;
+  if (EMBED) $('#pdfBtn').target = '_blank';
+
+  /* hide the control bar when the pointer is idle */
+  const bar = $('#bar');
+  let idleTimer;
+  function wake() { bar.classList.remove('idle'); clearTimeout(idleTimer); idleTimer = setTimeout(() => { if (!bar.matches(':hover,:focus-within')) bar.classList.add('idle'); }, 2600); }
+  ['mousemove', 'touchstart', 'keydown'].forEach(e => addEventListener(e, wake, { passive: true }));
+  wake();
+
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!overview.hidden) { if (e.key === 'Escape' || e.key === 'o' || e.key === 'O') overview.hidden = true; return; }
+    if (e.key === ' ' && tag === 'BUTTON') return;
+    switch (e.key) {
+      case 'ArrowRight': case 'PageDown': case ' ': e.preventDefault(); next(); break;
+      case 'ArrowLeft': case 'PageUp': e.preventDefault(); prev(); break;
+      case 'Home': go(0); break;
+      case 'End': go(slides.length - 1); break;
+      case 'n': case 'N': toggleNotes(); break;
+      case 'o': case 'O': openOverview(); break;
+      case 't': case 'T': toggleTheme(); break;
+      case 'f': case 'F': toggleFullscreen(); break;
+      case 'Escape': notesPanel.hidden = true; notesBtn.setAttribute('aria-pressed', 'false'); break;
+    }
+  });
+  let tx = null, ty = null;
+  document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (tx === null || e.target.closest('button,a')) { tx = null; return; }
+    const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) (dx < 0 ? next : prev)();
+    tx = null;
+  });
+
+  function seg(attr, cb) {
+    const btns = $$(`[data-${attr}]`);
+    btns.forEach(b => b.addEventListener('click', () => {
+      btns.forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      cb(b.dataset[attr]);
+    }));
+  }
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+  /* ---------- 1: mosaic ---------- */
+  (() => {
+    const C = 20, R = 14, hot = [[4, 3], [14, 9]];
+    let html = '';
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+      const near = hot.some(([hc, hr]) => Math.hypot(c - hc, r - hr) < 1.9);
+      const v = rnd();
+      html += `<i class="${near && v < .85 ? 'h' : v < .38 ? 'm' : ''}"></i>`;
+    }
+    $('#mosaic').innerHTML = html;
+  })();
+
+  /* ---------- 3: understanding × execution panels ---------- */
+  (() => {
+    const panels = [
+      ['Before agents', .55, .5, 'var(--muted)'],
+      ['Agents, little understanding', .2, .95, 'var(--risk)'],
+      ['Agents + understanding', .78, .95, 'var(--dur)']
+    ];
+    const S = 230, gap = 50, x0 = 30, y0 = 40;
+    let html = '<defs><marker id="uxArr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5 0 10z" fill="var(--muted)"/></marker></defs>';
+    panels.forEach(([name, u, x, col], i) => {
+      const px = x0 + i * (S + gap), base = y0 + S;
+      const w = u * S, h = x * S;
+      html += `<text x="${px}" y="24" font-size="16" font-weight="600" fill="var(--ink)">${name}</text>`;
+      html += `<rect x="${px}" y="${y0}" width="${S}" height="${S}" fill="none" stroke="var(--line)" stroke-dasharray="4 4"/>`;
+      html += `<rect x="${px}" y="${base - h}" width="${w}" height="${h}" fill="${col}" opacity=".85" rx="2"/>`;
+      html += `<text x="${px}" y="${base + 30}" font-size="15" style="font-family:var(--mono)" fill="var(--muted)">${u.toFixed(2)} × ${x.toFixed(2)} =</text>`;
+      html += `<text x="${px + S}" y="${base + 30}" text-anchor="end" font-size="22" font-weight="700" fill="${col}">${(u * x).toFixed(2)}</text>`;
+      html += `<line x1="${px + 2}" y1="${base + 52}" x2="${px + w - 2}" y2="${base + 52}" stroke="var(--muted)" stroke-width="1.4" marker-start="url(#uxArr)" marker-end="url(#uxArr)"/>`;
+      html += `<text x="${px + w / 2}" y="${base + 72}" text-anchor="middle" font-size="13" fill="var(--muted)">understanding</text>`;
+    });
+    $('#uxPanels').innerHTML = html;
+  })();
+
+  /* ---------- 4: Chromium structure canvas ---------- */
+  (() => {
+    const cv = $('#structCanvas'), ctx = cv.getContext('2d');
+    const N = 1300;
+    const comps = [
+      ['//url', .16, .28], ['//net', .42, .22], ['//services', .74, .24],
+      ['Blink', .2, .58], ['V8', .5, .54], ['Skia', .8, .56],
+      ['//chrome/browser/ui', .2, .86], ['Mojo IPC', .5, .86], ['Extensions', .8, .86]
+    ];
+    const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+    const pts = Array.from({ length: N }, (_, i) => {
+      const c = comps[i % comps.length];
+      return { rx: .03 + rnd() * .94, ry: .1 + rnd() * .86, sx: c[1] + gauss() * .042, sy: c[2] + gauss() * .036, c: i % comps.length };
+    });
+    const tangles = Array.from({ length: 320 }, () => [Math.floor(rnd() * N), Math.floor(rnd() * N)]);
+    const links = [[0, 1], [1, 2], [3, 4], [3, 0], [4, 5], [3, 7], [6, 7], [7, 8], [1, 3], [2, 7], [5, 3]];
+    let t = 0, target = 0, raf = null;
+    function size() {
+      const W = cv.offsetWidth, H = cv.offsetHeight, d = Math.max(2, devicePixelRatio || 1);
+      cv.width = Math.max(1, W * d); cv.height = Math.max(1, H * d);
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      draw();
+    }
+    const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    function draw() {
+      const W = cv.offsetWidth, H = cv.offsetHeight;
+      ctx.clearRect(0, 0, W, H);
+      const e = ease(t), ink = css('--ink'), muted = css('--muted'), disp = css('--disp'), dur = css('--dur'), surface = css('--surface');
+      const P = p => [(p.rx + (p.sx - p.rx) * e) * W, (p.ry + (p.sy - p.ry) * e) * H];
+      ctx.globalAlpha = .2 * (1 - e); ctx.strokeStyle = muted; ctx.lineWidth = .7;
+      ctx.beginPath(); tangles.forEach(([a, b]) => { ctx.moveTo(...P(pts[a])); ctx.lineTo(...P(pts[b])); }); ctx.stroke();
+      if (e > 0) {
+        ctx.globalAlpha = .5 * e; ctx.strokeStyle = disp; ctx.lineWidth = 1.6;
+        ctx.beginPath(); links.forEach(([a, b]) => { ctx.moveTo(comps[a][1] * W, comps[a][2] * H); ctx.lineTo(comps[b][1] * W, comps[b][2] * H); }); ctx.stroke();
+      }
+      pts.forEach(p => {
+        const [x, y] = P(p);
+        ctx.fillStyle = e > .5 && p.c === 0 ? dur : ink;
+        ctx.globalAlpha = .5 + .25 * e;
+        ctx.fillRect(x - 1.2, y - 1.2, 2.4, 2.4);
+      });
+      if (e > .6) {
+        ctx.globalAlpha = (e - .6) / .4;
+        ctx.font = '500 13px "JetBrains Mono", ui-monospace, monospace'; ctx.textAlign = 'center';
+        const R = Math.min(W, H) * .105;
+        comps.forEach(([name, cx, cy], i) => {
+          ctx.strokeStyle = i === 0 ? dur : muted; ctx.lineWidth = i === 0 ? 2 : 1;
+          ctx.beginPath(); ctx.arc(cx * W, cy * H, R, 0, Math.PI * 2); ctx.stroke();
+          const tw = ctx.measureText(name).width + 14;
+          ctx.fillStyle = surface; ctx.fillRect(cx * W - tw / 2, cy * H - R - 10, tw, 20);
+          ctx.fillStyle = i === 0 ? dur : ink; ctx.fillText(name, cx * W, cy * H - R + 4);
+        });
+      }
+      ctx.globalAlpha = 1;
+    }
+    function animate() {
+      const d = target - t;
+      if (Math.abs(d) < .005) { t = target; draw(); raf = null; return; }
+      t += Math.sign(d) * Math.min(Math.abs(d), .022);
+      draw(); raf = requestAnimationFrame(animate);
+    }
+    function setView(v) {
+      target = +v;
+      $('#structCap').textContent = target ? 'Chromium, by component' : 'Chromium, zoomed out';
+      if (!raf) raf = requestAnimationFrame(animate);
+    }
+    seg('struct', setView);
+    if (EXPORT) { t = target = 1; $('#structCap').textContent = 'Chromium, by component'; $$('[data-struct]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.struct === '1'))); }
+    new ResizeObserver(size).observe(cv);
+    document.addEventListener('themechange', () => requestAnimationFrame(draw));
+    addEventListener('beforeprint', () => { t = target = 1; size(); });
+  })();
+
+  /* ---------- 6: rigor bars ---------- */
+  (() => {
+    const svg = $('#rigorSvg'), slide = svg.closest('.slide');
+    const tiers = [
+      ['Generate & check', 1, .9, .5, .12],
+      ['Verify behaviour', 2, .75, .4, .2],
+      ['Review diff & structure', 3.3, .72, .45, .28],
+      ['Human-owned', 4.8, .7, .55, .3]
+    ];
+    const W = 860, H = 330, B = 64, T = 30, unit = (H - B - T) / 4.8, bw = 150, gap = (W - tiers.length * bw) / tiers.length;
+    function draw(cheap) {
+      let html = '';
+      tiers.forEach(([name, total, humanToday, x, humanCheap], i) => {
+        const bx = gap / 2 + i * (bw + gap), h = total * unit, top = H - B - h;
+        const hs = (cheap ? humanCheap : humanToday) * h;
+        html += `<rect x="${bx}" y="${top}" width="${bw}" height="${h}" rx="6" fill="var(--surface-2)" stroke="var(--line)"/>`;
+        html += `<rect x="${bx}" y="${H - B - hs}" width="${bw}" height="${hs}" rx="6" fill="var(--dur)" style="transition:all .6s cubic-bezier(.3,.9,.3,1)"/>`;
+        if (cheap) html += `<rect x="${bx + 1}" y="${H - B - humanToday * h}" width="${bw - 2}" height="${humanToday * h}" rx="6" fill="none" stroke="var(--ink)" stroke-dasharray="5 4" opacity=".55"/>`;
+        html += `<text x="${bx + bw / 2}" y="${H - B + 26}" text-anchor="middle" font-size="16" font-weight="600" fill="var(--ink)">${name}</text>`;
+      });
+      html += `<g font-size="15" fill="var(--muted)"><rect x="0" y="0" width="14" height="14" rx="3" fill="var(--dur)"/><text x="22" y="12">human time</text>`;
+      html += `<rect x="150" y="0" width="14" height="14" rx="3" fill="var(--surface-2)" stroke="var(--line)"/><text x="172" y="12">checks built into the workflow</text>`;
+      if (cheap) html += `<rect x="440" y="0" width="14" height="14" rx="3" fill="none" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="462" y="12">human time before</text>`;
+      html += `</g><text x="0" y="${H - 8}" font-size="14" style="font-family:var(--mono)" fill="var(--muted)">Bar height = rigor needed. Illustrative.</text>`;
+      svg.innerHTML = html;
+    }
+    slide.addEventListener('step', e => draw(e.detail >= 1));
+    draw(EXPORT);
+  })();
+
+  /* ---------- 7: treemap ---------- */
+  (() => {
+    const mods = [
+      ['Admin & back-office screens', 15, .22, 'Internal users, easy to regenerate. A broken screen is noticed within minutes.'],
+      ['DB-to-UI data mapping', 14, .12, 'Mechanical and loud: types and tests catch nearly every mistake. Generate it end to end.'],
+      ['Reports & CSV exports', 12, .38, 'Disposable for one analysis. Durable once finance closes the month on it.'],
+      ['Integrations: bank, ERP', 10, .7, 'Other systems depend on the exact behaviour. Failures are loud, but expensive.'],
+      ['Email & PDF templates', 8, .3, 'Customer-facing but low stakes. Spot-check the output.'],
+      ['Internal scripts & tooling', 8, .08, 'Built for one task. Give it an end date.'],
+      ['Ledger & payments', 7, .98, 'Money. Silent failures. A human owns the specification and reads every line.'],
+      ['Feature experiments', 6, .1, 'Behind flags, in a sandbox, deleted after the test.'],
+      ['Public API contract', 6, .86, 'Hundreds of consumers. Every change is a promise.'],
+      ['Auth & permissions', 6, .92, 'Fails silently, and the consequences are severe.'],
+      ['Tax & VAT rules', 5, .95, 'Rules change every year and errors are silent. The canonical durable module.'],
+      ['Migration scripts', 3, .8, 'Thrown away once it has run, but irreversible on production data. Consequences pull it towards durable.']
+    ];
+    const box = $('#treemap');
+    function squarify(items, W, H) {
+      const total = items.reduce((s, i) => s + i.v, 0), k = W * H / total;
+      const nodes = items.map(i => ({ ...i, a: i.v * k })).sort((a, b) => b.a - a.a);
+      const out = []; let rect = { x: 0, y: 0, w: W, h: H }, row = [];
+      const worst = (r, len) => { const s = r.reduce((a, n) => a + n.a, 0), mx = Math.max(...r.map(n => n.a)), mn = Math.min(...r.map(n => n.a)); return Math.max(len * len * mx / (s * s), s * s / (len * len * mn)); };
+      const place = r => {
+        const s = r.reduce((a, n) => a + n.a, 0);
+        if (rect.w >= rect.h) { const cw = s / rect.h; let y = rect.y; r.forEach(n => { const h = n.a / cw; out.push({ ...n, x: rect.x, y, w: cw, h }); y += h; }); rect = { x: rect.x + cw, y: rect.y, w: rect.w - cw, h: rect.h }; }
+        else { const ch = s / rect.w; let x = rect.x; r.forEach(n => { const w = n.a / ch; out.push({ ...n, x, y: rect.y, w, h: ch }); x += w; }); rect = { x: rect.x, y: rect.y + ch, w: rect.w, h: rect.h - ch }; }
+      };
+      for (const n of nodes) { const len = Math.min(rect.w, rect.h); if (!row.length || worst([...row, n], len) <= worst(row, len)) row.push(n); else { place(row); row = [n]; } }
+      if (row.length) place(row);
+      return out;
+    }
+    const W = box.offsetWidth || 840, H = box.offsetHeight || 540, G = 6;
+    const lean = l => l < .4 ? 'leans disposable' : l < .6 ? 'in between' : 'leans durable';
+    const color = l => `color-mix(in oklab, var(--disp) ${Math.round((1 - l) * 100)}%, var(--dur))`;
+    squarify(mods.map(([n, v, l, why]) => ({ n, v, l, why })), W, H).forEach(m => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      if (m.w < 140) b.className = 'sm';
+      b.style.cssText = `left:${m.x + G / 2}px;top:${m.y + G / 2}px;width:${m.w - G}px;height:${m.h - G}px;--c:${color(m.l)}`;
+      b.innerHTML = `<span class="n"></span><span class="p">${m.v}% · ${lean(m.l)}</span>`;
+      b.querySelector('.n').textContent = m.n;
+      b.onclick = () => show(m, b);
+      box.appendChild(b);
+      if (m.n.startsWith('Ledger')) show(m, b);
+    });
+    function show(m, b) {
+      $$('button', box).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+      const cls = m.l < .4 ? 'disp' : m.l < .6 ? '' : 'dur';
+      $('#modDetail').innerHTML = `<span class="tag ${cls}">${lean(m.l)}</span><h3></h3><p class="small muted"></p>`;
+      $('#modDetail h3').textContent = m.n;
+      $('#modDetail p').textContent = m.why;
+    }
+    const dispPct = mods.filter(m => m[2] < .5).reduce((s, m) => s + m[1], 0);
+    $('#splitBar').innerHTML = `<span style="width:${dispPct}%;background:var(--disp)">${dispPct}% leans disposable</span><span style="width:${100 - dispPct}%;background:var(--dur)">${100 - dispPct}%</span>`;
+  })();
+
+  /* ---------- start ---------- */
+  const h = parseInt(location.hash.slice(1), 10);
+  go(h >= 1 && h <= slides.length ? h - 1 : 0);
+  addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10); if (n >= 1 && n <= slides.length && n - 1 !== cur) go(n - 1); });
+  addEventListener('beforeprint', () => slides.forEach((s, i) => { stepState[i] = maxSteps(i); applySteps(i); }));
+  window.deckGo = go;
+})();
+</script>
+</body>
+</html>
