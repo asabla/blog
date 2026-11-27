@@ -295,7 +295,7 @@ pre.code .c{color:var(--muted)} pre.code .k{color:var(--disp)} pre.code .s{color
 
 /* ---------- 14 · answer ---------- */
 .answers{display:flex;flex-direction:column;border-top:1px solid var(--line)}
-.answers .a{display:grid;grid-template-columns:330px 150px 1fr;gap:28px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+.answers .a{display:grid;grid-template-columns:290px 250px 1fr;gap:28px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
 .answers .a .what{font-size:22px;font-weight:600}
 .answers .a .yn{font-family:var(--display);font-size:56px;font-weight:600;line-height:1}
 .answers .a p{font-size:20px;color:var(--muted)}
@@ -397,10 +397,10 @@ html.export [data-step]{opacity:1!important}
         <svg viewBox="0 0 820 360" class="rigor-svg" role="img" aria-label="Three rectangles whose width is understanding and height is execution; their area is the outcome">
           <g id="uxPanels"></g>
         </svg>
-        <p class="illus">Width = understanding · height = execution · area = what you get. Illustrative.</p>
+        <p class="illus">Width = understanding · height = execution · area = what you get. An illustration, not a measurement.</p>
       </div>
       <div class="feeds">
-        <p class="lede" style="font-size:23px">It's a product, not a sum. Agents make execution tall. If understanding stays thin, the area stays small.</p>
+        <p class="lede" style="font-size:23px">Think of it as a product, not a sum. Agents make execution tall. How much that height is worth depends on how wide understanding is.</p>
         <div class="feed"><h4>Feeds understanding</h4><div class="chips"><span class="chip hot">Structure &amp; naming</span><span class="chip">Tests that read as a spec</span><span class="chip">Observability</span><span class="chip">Review</span></div></div>
         <div class="feed"><h4>Feeds execution</h4><div class="chips"><span class="chip hot">Agents</span><span class="chip">CI &amp; type checks</span><span class="chip">Deploy pipelines</span><span class="chip">Frameworks</span></div></div>
         <blockquote class="quote">“So the abstractions save us time working, but they don't save us time learning.”<cite>Joel Spolsky, <i>The Law of Leaky Abstractions</i>, 2002</cite></blockquote>
@@ -409,7 +409,7 @@ html.export [data-step]{opacity:1!important}
   </div>
   <aside class="notes"><ul>
     <li>Kanat-Alexander's starting point: everything you want from software depends on understanding it and executing on that understanding.</li>
-    <li>It's a product, not a sum. Agents make the execution side very tall. If the understanding side is thin, the result is still small, and sometimes smaller than before.</li>
+    <li>Treat the multiplication as an illustration, not a formula. Agents make the execution side very tall. The same height is worth much more on a wider base, so the gain from agents depends on understanding.</li>
     <li>Spolsky's leaky abstractions line fits agents well: an agent is the newest abstraction. It saves time working. It doesn't save anyone the time it takes to understand what came out.</li>
     <li>Code quality is on the understanding side. It's not there to feel nice, and not mainly for correctness.</li>
   </ul></aside>
@@ -440,7 +440,7 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
   host = host.substr(at + 1);
 <span class="k">return</span> host.substr(0, host.find(<span class="s">':'</span>)); <span class="w">// [::1]?</span></pre>
         </div>
-        <p class="small muted">Both return a host. Only one can be described without reading it, and only one gets fixed once, for every caller.</p>
+        <p class="small muted">Try <span class="mono">http://[::1]:8080/</span>. GURL returns <span class="mono">[::1]</span>. The inline version cuts at the first colon and returns <span class="mono">[</span>. Only one of these can be described without reading it, and only one gets fixed once, for every caller.</p>
       </div>
       <div style="display:flex;flex-direction:column;gap:14px">
         <div class="canvas-box">
@@ -454,8 +454,8 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
   </div>
   <aside class="notes"><ul>
     <li>Kanat-Alexander shows a map of the Chromium codebase. Nobody can describe all of Chromium, but anyone can describe its URL parser. Toggle the view: same parts, but only one version can be reasoned about piece by piece.</li>
-    <li>The code is the same point at small scale. GURL is real Chromium code. Its name is a promise: give me a URL, I'll hand back a valid, canonical host, or tell you it isn't one.</li>
-    <li>The inline version looks fine, works for the demo, and quietly gets uppercase schemes, other schemes and IPv6 literals wrong. A reviewer has to read every line to find that out.</li>
+    <li>The code is the same point at small scale. GURL is real Chromium code. For the http and https URLs this code accepts, it hands back a canonical host, or tells you the URL isn't valid.</li>
+    <li>The inline version looks fine and works for the demo. Feed both an IPv6 address: GURL returns [::1], the inline version returns "[". It also accepts any scheme and doesn't lowercase the host. A reviewer has to read every line to find that out.</li>
     <li>This is why "the agent wrote it and the tests pass" isn't the whole story for durable code. Structure is what lets the next person, or the next agent, understand it.</li>
     <li>The component layout is an illustration using real Chromium top-level directories, not a dependency map.</li>
   </ul></aside>
@@ -508,8 +508,8 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
           </g>
         </svg>
         <div class="datum" data-step="3">
-          <span class="num">2× · 15×</span>
-          <span class="small muted">Across 39 codebases, issues in low-quality code took more than twice as long to resolve, with 15 times the defect density. <span class="xs">Tornhill &amp; Borg, cited by Fowler, 2024</span></span>
+          <span class="num">15× · +124%</span>
+          <span class="small muted">In 39 proprietary codebases, files rated low quality averaged 15 times as many reported defects per file as healthy files, and 124% more time in development. An association, not proof. <span class="xs">Tornhill &amp; Borg, 2022</span></span>
         </div>
       </div>
     </div>
@@ -518,7 +518,8 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
     <li>Kanat-Alexander's claim: every postmortem he has read comes down to two things. The system was too hard to understand, or someone made it harder.</li>
     <li>Risk 1 is loud. We have lots of machinery for it. Risk 2 is quiet. Almost no tool tells you that a change made the system harder to understand. A human reading the structure does.</li>
     <li>Step through the chart. Fowler's Design Stamina Hypothesis: neglecting design is faster at first, then flattens. His own words: it's a hypothesis, there's no objective proof. But he puts the payoff line at "usually weeks not months".</li>
-    <li>Below the line is where disposable work lives, which leads into the next slide. The Tornhill and Borg numbers are the closest thing to data we have.</li>
+    <li>Below the line is where disposable work lives, which leads into the next slide.</li>
+    <li>The numbers are from Tornhill and Borg's "Code Red" study: in 39 codebases, files CodeScene rated Alert averaged 15 times the Jira defects per file of Healthy files, and 124% more time in development. It's an association in those codebases. It doesn't test Fowler's payoff line, which is his judgment.</li>
   </ul></aside>
 </section>
 
@@ -549,7 +550,7 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
   </div>
   <aside class="notes"><ul>
     <li>Four things decide where code sits: consequences of failure, cost of replacement, how many depend on it, and cost of maintenance. All low: disposable. All high: durable.</li>
-    <li>AI makes disposable software common: your own calculator, a planner for one party. Quality there doesn't matter. Durable software isn't going away, there will be more of it, and quality matters more than ever there.</li>
+    <li>AI makes disposable software common: your own calculator, a planner for one party. There you can spend less on structure: no reusable interface, no tidy modules. You still check the answer. Durable software isn't going away, there will be more of it, and its structure matters more than ever.</li>
     <li>Spolsky said something similar in 2002 with "Five Worlds": shrinkwrap, internal, embedded, games and throwaway each deserve different rigor. Nothing new, but agents moved a lot of work into the throwaway world.</li>
     <li>Press → for the key move. Rigor has a human part and an automated part. Making rigor cheap means moving it from the first to the second. That's the lever the rest of Part 1 is about.</li>
   </ul></aside>
@@ -576,7 +577,7 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
           <div class="split-bar" id="splitBar"></div>
         </div>
         <div class="card mod-detail" id="modDetail"></div>
-        <p class="small"><b>Context moves things.</b> <span class="muted">The same coding agent drew 0.37 review comments per 100 lines in a greenfield SDK, and 3.73 in <span class="mono">dotnet/runtime</span>.</span> <span class="xs muted">Toub, 2026</span></p>
+        <p class="small"><b>Review demands vary by repository.</b> <span class="muted">Agent PRs drew 3.73 review comments per 100 changed lines in <span class="mono">dotnet/runtime</span>, and 0.37 in the greenfield MCP C# SDK.</span> <span class="xs muted">Toub, 2026</span></p>
       </div>
     </div>
   </div>
@@ -585,7 +586,7 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
     <li>Click through: data mapping and admin screens can be generated end to end. Tax rules and the ledger deserve a human who owns the specification.</li>
     <li>Watch the migration scripts: cheap to write and thrown away after running, but irreversible on production data. Consequences alone can pull something towards durable. When unsure, lean durable.</li>
     <li>Context moves things too. A CSV export is disposable for one analysis, and durable once finance closes the month on it. Things drift towards durable as they gain dependents, and nobody announces it.</li>
-    <li>The dotnet/runtime numbers are from Stephen Toub's ten-month report on the Copilot coding agent: about ten times more review per line in the mature, durable repo than in a greenfield one started in 2025.</li>
+    <li>The review numbers are from Stephen Toub's ten-month report on the Copilot coding agent: about ten times more review comments per changed line in dotnet/runtime than in the MCP C# SDK. Two different repositories, so read it as how review demands vary, not as a measure of durability. A greenfield SDK has a durable public API too.</li>
   </ul></aside>
 </section>
 
@@ -620,7 +621,7 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
           <li><b>Easy testing</b><span>Shared fakes and fixtures. Agents can build them.</span></li>
           <li><b>Strict from day one</b><span>Cheaper than the cleanup at 100,000 lines.</span></li>
         </ol>
-        <blockquote class="quote">“preparation matters more than the model.” Agent success in <span class="mono">dotnet/runtime</span> went from 38% to 69% once it could build and test.<cite>Stephen Toub, <i>Ten Months with Copilot Coding Agent in dotnet/runtime</i>, 2026</cite></blockquote>
+        <blockquote class="quote">“preparation matters more than the model.” Agent PRs in <span class="mono">dotnet/runtime</span> merged 38% of the time before the team improved its setup, and 69% after.<cite>Stephen Toub, <i>Ten Months with Copilot Coding Agent in dotnet/runtime</i>, 2026</cite></blockquote>
       </div>
     </div>
   </div>
@@ -628,7 +629,7 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
     <li>Two levers, one for each end of the scale. A moves work to the disposable end, where it needs little attention. B lowers the price of rigor at the durable end.</li>
     <li>Lever A is what Kanat-Alexander calls a new discipline of software engineering: building places where speed can't leak into production. Fowler's Sacrificial Architecture is the older version of the idea. His caveat matters: knowing code is sacrificial doesn't mean abandoning its internal quality.</li>
     <li>Lever B is about the agent and the human at once. Every standard removes possibilities to reason about. Checks that just run cost no attention.</li>
-    <li>Toub's dotnet/runtime numbers are the best evidence: at launch the agent couldn't build or run tests. Fixing the environment and writing down the conventions took success from 38% to 69%. That came from preparation, not from a better model.</li>
+    <li>Toub's dotnet/runtime numbers are the best evidence: at launch the agent couldn't build or run tests. The team opened the firewall for package feeds, wrote down its conventions and added setup steps. The merge rate was 38% for PRs created before those changes and 69% after. Several things changed together, but Toub calls preparation the primary driver.</li>
   </ul></aside>
 </section>
 
@@ -673,20 +674,20 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
     <h2>Writing got cheap. Reading didn't.</h2>
     <div class="cols" style="grid-template-columns:1fr 1fr;align-items:start">
       <div class="card" style="display:flex;flex-direction:column;gap:18px">
-        <span class="tag">One afternoon in dotnet/runtime</span>
+        <span class="tag">One flight, dotnet/runtime</span>
         <div class="timeline">
           <span class="small">Writing</span><div><div class="bar-h" style="width:22%;background:var(--disp)">9 PRs</div></div>
           <span class="small">Reviewing</span><div><div class="bar-h" style="width:100%;background:var(--risk)">5 to 9 hours of careful review</div></div>
         </div>
-        <p class="small muted">Stephen Toub opened nine agent PRs from his phone before a flight. Each needed “at least 30 to 60 minutes” of careful review, spread across colleagues with their own work.</p>
+        <p class="small muted">Stephen Toub opened nine agent PRs from his phone during a flight. Each needed “at least 30 to 60 minutes” of careful review, spread across colleagues with their own work. A week later, three were still open.</p>
         <blockquote class="quote">“One person with good judgment and a phone can generate PRs faster than a team can review them.”<cite>Stephen Toub, 2026</cite></blockquote>
       </div>
       <div style="display:flex;flex-direction:column;gap:16px">
         <div class="stat-grid">
           <div class="stat"><span class="v">878</span><span class="k">agent PRs over ten months</span></div>
-          <div class="stat"><span class="v">67.9% <small>vs 87.1%</small></span><span class="k">success, agent vs Microsoft engineers</span></div>
-          <div class="stat"><span class="v">16.5 <small>vs 12.4</small></span><span class="k">review comments per merged PR</span></div>
-          <div class="stat"><span class="v">0.6% <small>vs 0.8%</small></span><span class="k">of merged PRs later reverted</span></div>
+          <div class="stat"><span class="v">67.9% <small>vs 87.1%</small></span><span class="k">of completed PRs merged, agent vs Microsoft engineers</span></div>
+          <div class="stat"><span class="v">16.5 <small>vs 12.4</small></span><span class="k">comments per merged PR, agent vs human, bots included</span></div>
+          <div class="stat"><span class="v">0.6% <small>vs 0.8%</small></span><span class="k">reverted: 3 of 535 agent PRs vs 33 of 4,251 others</span></div>
         </div>
         <div class="rule">
           <span class="tag">Ground rule</span>
@@ -699,8 +700,8 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
   </div>
   <aside class="notes"><ul>
     <li>Spolsky called it a fundamental law of programming in 2000. Agents made the gap much wider: writing is now nearly free, and reading costs what it always did.</li>
-    <li>Toub's report is the best public data I know of on agents in a large durable codebase. 878 agent PRs in ten months. A lower success rate than humans, more review per PR, and a revert rate that is no worse. In his words, the bottleneck has moved.</li>
-    <li>The revert rate is the interesting one: quality held, because humans carried the review. That load lands on a few experts. In his data the top two reviewers wrote over a third of all comments.</li>
+    <li>Toub's report is the best public data I know of on agents in a large durable codebase. 878 agent PRs in ten months. A lower merge rate than humans, more comments per merged PR (agent replies and bots included), and a revert rate that is no worse, though Toub notes the samples are too small for that difference to mean much. In his words, the bottleneck has moved.</li>
+    <li>What the numbers show is review workload, not why quality held. That workload lands on a few experts: the top two reviewers wrote 36% of all human feedback on agent PRs.</li>
     <li>The ground rule is the cheapest fix for the chain on the previous slide. It moves understanding back to the author without banning agents.</li>
   </ul></aside>
 </section>
@@ -711,12 +712,12 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
     <div class="eyebrow"><span class="part">Part 2</span> Where does a human need to read?</div>
     <div class="row" style="justify-content:space-between;align-items:flex-end">
       <h2>When does a human need to read the code?</h2>
-      <span class="illus" style="text-align:right">Axes after Böckeler's risk factors<br>Modes from Wilsenach's Ship / Show / Ask</span>
+      <span class="illus" style="text-align:right">Axes: two of Böckeler's three risk factors<br>Modes adapted from Wilsenach's Ship / Show / Ask</span>
     </div>
     <div class="quad">
       <span></span><span class="xh">Low impact if wrong</span><span class="xh">High impact if wrong</span>
       <span class="yh">Fails silently</span>
-      <div class="qc"><div class="mode"><span class="tag">Show</span><b>Sample the output</b></div><p>Don't read the code. Check what it produces. Would anyone notice if it were quietly wrong for a month?</p><div class="ex"><span>Internal reports</span><span>Analytics queries</span><span>UI copy</span></div></div>
+      <div class="qc"><div class="mode"><span class="tag">Show</span><b>Merge, then sample the output</b></div><p>Don't read the code first. Check what it produces. Would anyone notice if it were quietly wrong for a month?</p><div class="ex"><span>Internal reports</span><span>Analytics queries</span><span>UI copy</span></div></div>
       <div class="qc hot"><div class="mode"><span class="tag risk">Ask</span><b class="risk">Read every line</b></div><p>A human owns the specification and the test cases. Beware agent tests that lock in wrong behaviour: they “create false confidence”.</p><div class="ex"><span>Tax &amp; money</span><span>Permissions</span><span>Personal data</span><span>Migrations</span></div></div>
       <span class="yh">Fails loudly</span>
       <div class="qc"><div class="mode"><span class="tag disp">Ship</span><b class="disp">Let machines check</b></div><p>Types, tests and lint do the reviewing. A human glances at behaviour. Generate it all the way.</p><div class="ex"><span>DB-to-UI mapping</span><span>CRUD</span><span>UI wiring</span></div></div>
@@ -725,9 +726,9 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
     <p class="small"><b>In every cell, read the structure:</b> <span class="muted">new dependencies, new patterns, crossed boundaries. You can skip generated lines. You can't skip the shape they give the system.</span></p>
   </div>
   <aside class="notes"><ul>
-    <li>Two questions decide how much reading a change needs: how bad is it if this is wrong, and would we notice? Birgitta Böckeler uses the same factors (impact, probability, detectability) to decide whether to use AI at all, and how closely to review. Her sanity check: would you ship this if you were on call tonight?</li>
+    <li>Two questions decide how much reading a change needs: how bad is it if this is wrong, and would we notice? Those are two of Birgitta Böckeler's three risk factors: probability, impact and detectability. The matrix leaves out probability. Her sanity check: would you ship this if you were on call tonight?</li>
     <li>Silent failures are where human reading pays off most, because no check will tell you. Toub's warning belongs here: agents write tests that assert the current, wrong behaviour. Those tests make future correct fixes look like regressions.</li>
-    <li>Ship / Show / Ask is Rouan Wilsenach's: merge directly, merge and show afterwards, or ask before merging. It gives each cell a concrete review mode.</li>
+    <li>Ship / Show / Ask is Rouan Wilsenach's: merge directly, merge and invite feedback afterwards, or ask before merging. Sampling the output under Show, and combining the modes with the risk factors, is my addition.</li>
     <li>The structure line protects durable systems from Risk 2, even when every individual change looks harmless.</li>
   </ul></aside>
 </section>
@@ -778,7 +779,7 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
     <li>The chain from the PR slide happens in chat too. A wall of text pasted from a model won't be read. It'll be fed back into one. Two experts, two models, no expertise exchanged.</li>
     <li>This isn't anti-AI. Using a model to think something through is great. The agreement is about what we hand to each other.</li>
     <li>Compare the two messages: same tool, same question. The second carries expertise, evidence, a link to the reasoning, and an honest gap.</li>
-    <li>HBR's 2025 "workslop" survey: about 40% of US desk workers said they'd received this kind of content in the past month, and estimated each instance cost them about two hours. It's self-reported and the method has been criticised, so treat it as a signal, not a measurement.</li>
+    <li>You know the feeling: a long message, and you still have to ask what the sender wants. HBR's 2025 "workslop" survey points the same way, but it's self-reported and the method has been criticised, so treat it as a signal, not a measurement.</li>
   </ul></aside>
 </section>
 
@@ -816,11 +817,12 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
 <!-- 14 · Answer -->
 <section class="slide" data-title="Does code quality still matter?" data-section="What now">
   <div class="body">
-    <div class="eyebrow">Not just “it depends”</div>
+    <div class="eyebrow">It depends on two things</div>
     <h2>So, does code quality still matter?</h2>
     <div class="answers">
-      <div class="a"><span class="what">For disposable code</span><span class="yn disp">No.</span><p>Generate it, check that it does the job, and throw it away.</p></div>
-      <div class="a"><span class="what">For durable code</span><span class="yn dur">Yes.</span><p>More than ever. That's where human reading belongs.</p></div>
+      <div class="a"><span class="what">For disposable code</span><span class="yn disp">Less.</span><p>Spend less on structure: skip the reusable design. Still check the answer.</p></div>
+      <div class="a"><span class="what">For durable code</span><span class="yn dur">Yes.</span><p>Structure matters more than ever. Someone has to understand it next year.</p></div>
+      <div class="a"><span class="what">For each change</span><span class="yn risk">Depends.</span><p>How closely to read it depends on the impact if it's wrong, and whether you'd notice. A one-shot migration deserves the closest read of the day.</p></div>
       <div class="a"><span class="what">Must it be expensive?</span><span class="yn">No.</span><p>Standards, checks in the workflow, easy tests and strictness make it cheap.</p></div>
     </div>
     <div style="display:flex;flex-direction:column;gap:16px;margin-top:8px">
@@ -834,7 +836,9 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
     </div>
   </div>
   <aside class="notes"><ul>
-    <li>Kanat-Alexander's answer to his own title, in three lines. It's not "it depends". It depends on one thing: how durable the code is.</li>
+    <li>Kanat-Alexander's answer to his own title is durability: how long the code will need looking after decides how much structure it deserves.</li>
+    <li>My addition: that's a different question from how closely to read a particular change. A migration script lives for seconds and still deserves the most careful review of the day.</li>
+    <li>And rigor doesn't have to be expensive: standards, checks in the workflow, easy tests and strictness make it cheap.</li>
     <li>The questions are the real asks. Each maps to a slide: the quadrant, the ground rule, the treemap, and lever B.</li>
   </ul></aside>
 </section>
@@ -866,9 +870,11 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
       <section><h4>Stephen Toub</h4><ul>
         <li><a href="https://devblogs.microsoft.com/dotnet/ten-months-with-cca-in-dotnet-runtime/" target="_blank" rel="noopener">Ten Months with Copilot Coding Agent in dotnet/runtime</a>, .NET Blog, March 2026</li>
         <li><a href="https://github.blog/ai-and-ml/generative-ai/migrating-the-github-copilot-runtime-to-rust-using-copilot/" target="_blank" rel="noopener">Migrating the GitHub Copilot runtime to Rust, using Copilot</a>, GitHub Blog, September 2026</li>
+        <li><a href="https://github.com/dotnet/runtime/pull/120638" target="_blank" rel="noopener">dotnet/runtime#120638</a>, the closed regex PR, October 2025</li>
       </ul></section>
       <section><h4>Also</h4><ul>
-        <li>K. Niederhoffer et al., <a href="https://hbr.org/2025/09/ai-generated-workslop-is-destroying-productivity" target="_blank" rel="noopener">AI-Generated “Workslop” Is Destroying Productivity</a>, HBR, 2025. For a critique of the method: Jason Collins, <a href="https://www.jasoncollins.blog/posts/is-there-an-ai-workslop-problem" target="_blank" rel="noopener">Is there an AI workslop problem?</a></li>
+        <li>K. Niederhoffer et al., <a href="https://hbr.org/2025/09/ai-generated-workslop-is-destroying-productivity" target="_blank" rel="noopener">AI-Generated “Workslop” Is Destroying Productivity</a>, HBR, 2025. For a critique of the method: Jason Collins, <a href="https://blog.jcx.au/posts/is-there-an-ai-workslop-problem" target="_blank" rel="noopener">Is there an AI workslop problem?</a></li>
+        <li>Adam Tornhill &amp; Markus Borg, <a href="https://arxiv.org/abs/2203.04374" target="_blank" rel="noopener">Code Red: The Business Impact of Code Quality</a>, TechDebt 2022</li>
         <li>Chromium source: <a href="https://source.chromium.org/chromium/chromium/src/+/main:url/gurl.h" target="_blank" rel="noopener">url/gurl.h</a></li>
       </ul></section>
       <section><h4>Notes</h4><ul>
@@ -1077,7 +1083,7 @@ host = host.substr(0, host.find_first_of(<span class="s">"/?#"</span>));
   (() => {
     const panels = [
       ['Before agents', .55, .5, 'var(--muted)'],
-      ['Agents, little understanding', .2, .95, 'var(--risk)'],
+      ['Agents, same understanding', .55, .95, 'var(--muted)'],
       ['Agents + understanding', .78, .95, 'var(--dur)']
     ];
     const S = 230, gap = 50, x0 = 30, y0 = 40;
