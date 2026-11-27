@@ -428,7 +428,7 @@ html.export [data-step]{opacity:1!important}
 GURL url(input);
 <span class="k">if</span> (!url.is_valid() || !url.SchemeIsHTTPOrHTTPS())
   <span class="k">return</span> std::nullopt;
-<span class="k">return</span> url.host();</pre>
+<span class="k">return</span> url.GetHost();</pre>
         </div>
         <div>
           <div class="code-label"><b>The same idea, re-derived inline</b><span class="tag risk">every line</span></div>

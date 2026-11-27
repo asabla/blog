@@ -12,11 +12,11 @@ tags:
   - "code review"
 ---
 
-You write a CSV export to answer a question for Finance. Someone checks the numbers. The script goes in a folder.
+Say Finance asks us for a CSV so they can look into something. I'd probably write the query, check the numbers with whoever asked for it and leave the script somewhere in case they ask again. I've no particular reason to build anything more elaborate than that.
 
-Next month Finance asks for the file again. Eventually they use it to close the books. The script still looks like a one-off. You could rewrite it over lunch. What would it take to notice that the rewrite had quietly left out a customer?
+Now suppose they do ask again, and eventually someone uses that file to close the books. If I'm reviewing a change to the export at that point, I'd like to know one thing. If the query leaves out a customer, how would we notice?
 
-That's the question I want answered when someone asks me to review an agent's pull request. I can skim the code that puts commas in the right places. I want to read the query that decides who gets a row.
+That's roughly what I want to know whenever an agent's pull request lands in my queue. I'll admit I skim the code that puts commas in the right places. I want to read the query that decides who gets a row.
 
 <!--more-->
 
@@ -24,39 +24,45 @@ That's the question I want answered when someone asks me to review an agent's pu
 
 The export didn't change. What changed is that someone started depending on it.
 
-Max Kanat-Alexander gives that a name in his talk [“Does Code Quality Still Matter? It Depends on This”](https://www.youtube.com/watch?v=bU5gDVyu_28). Software sits somewhere between *disposable* and *durable*, and the care we put into it should follow: “We will apply engineering rigor to the degree of disposability of the software.” The first month, the export was disposable. Once Finance closed the books on it, it was durable, and nobody announced the move.
+Max Kanat-Alexander has a name for that in his talk [“Does Code Quality Still Matter? It Depends on This”](https://www.youtube.com/watch?v=bU5gDVyu_28). Software sits somewhere between *disposable* and *durable*, and “we will apply engineering rigor to the degree of disposability of the software.” The first month, the export was disposable. Once Finance closed the books on it, it was durable, and nobody told us.
 
-That's half of an answer. Durability tells you how long code will need looking after, and so how much its structure deserves. It doesn't tell you how closely to read a particular change. Those are different questions. A one-shot migration against production data has a working life of seconds. Nobody will maintain it. It still deserves the most careful review of the day, because it can't be undone.
+Durability tells me how much to invest in the component: its structure, its tests, someone who owns it. It doesn't tell me how closely to read the change in front of me, and I think those are two different questions. A one-shot migration against production data runs for seconds and nobody will ever maintain it, so there's little point investing in its design. It's still the change I'd read most carefully that day, because it can't be undone.
 
-So for each change I ask two more things. How bad is it if this is wrong? Would we notice? Those are two of the three risk factors Birgitta Böckeler uses in [To vibe or not to vibe](https://martinfowler.com/articles/exploring-gen-ai/to-vibe-or-not-vibe.html): impact and detectability. The third is probability. A rounding bug on an admin screen fails loudly and costs little. A filter that drops one customer from the export fails silently, and Finance closes the month on it.
+For the change itself, I end up asking two other things: how bad is it if this is wrong, and would we notice? Those happen to be two of the three risk factors Birgitta Böckeler uses in [To vibe or not to vibe](https://martinfowler.com/articles/exploring-gen-ai/to-vibe-or-not-vibe.html), impact and detectability. Her third is probability. A rounding bug on an admin screen fails loudly and costs little. A filter that drops one customer from the export fails silently, and Finance closes the month on it.
 
-It also helps to name what I'm willing to spend less on. For a one-off analysis I'll happily skip a reusable interface, a tidy module structure and tests for cases nobody will hit. I won't skip checking the answer before it goes to Finance. Disposable means cheap structure, not unchecked results.
+And for the first, one-off version of the export, I'd happily skip a reusable interface, a tidy module structure and tests for cases nobody will hit. I wouldn't skip checking the numbers before they went to Finance. Spending less on a disposable thing means less structure, not unchecked results.
 
 ## What can scrutiny catch?
 
-In October 2025, Stephen Toub assigned GitHub's Copilot coding agent an issue in `dotnet/runtime`. The .NET regex parser accepted quantifiers on anchors, patterns like `^*` and `$+`, and the issue proposed rejecting them as invalid. The agent [did exactly that](https://github.com/dotnet/runtime/pull/120638). It changed the parser and commented out the existing tests that used the syntax.
+In October 2025, Stephen Toub assigned GitHub's Copilot coding agent an issue in `dotnet/runtime`. The .NET regex parser accepted quantifiers on anchors, patterns like `^*` and `$+`, and the issue proposed rejecting them as invalid. The agent [opened a PR](https://github.com/dotnet/runtime/pull/120638) that did exactly that. Among the test updates in its description is a line saying it had commented out patterns like `(?m)^*` in a file called `RegexRustTests.cs`.
 
-Toub asked one question in review: “does this mean there are mainstream engines that permit this?” The agent answered that Rust's engine does, that the tests had been ported from Rust's test suite, and that most other mainstream engines reject the syntax. Toub replied: “In that case, we should leave the behavior as-is.” A quantifier on an anchor doesn't hurt anything, follows reasonable rules and is supported by other engines. The existing tests exercised it on purpose. He closed the PR and the issue.
+If you've ever reviewed compatibility tests, you can probably guess where this goes.
 
-Nothing in that diff looked broken. The parser did what the issue asked, and the tests that disagreed were commented out. What caught it was a human who noticed that commenting out tests is a claim about intent, and asked about it. That's what scrutiny is for: less whether the code works than whether the change should exist.
+Toub quoted the line about `RegexRustTests.cs` and asked: “does this mean there are mainstream engines that permit this?” The agent said yes, Rust's engine does, and the tests had been ported from Rust's own suite. Toub's answer: “In that case, we should leave the behavior as-is.” A quantifier on an anchor doesn't hurt anything, follows reasonable rules and is supported by other engines, and the existing tests already covered it. He closed the PR and the issue.
 
-It also complicates the numbers. In his [ten-month report](https://devblogs.microsoft.com/dotnet/ten-months-with-cca-in-dotnet-runtime/), 67.9% of the agent's completed PRs in `dotnet/runtime` were merged, against 87.1% for Microsoft engineers. This PR counts against the agent's rate. It was also a good engineering outcome.
+Nothing in the diff looked broken. The parser did what the issue asked. What stopped it was someone reading a filename and asking one question.
+
+There's a smaller version of the same thing in that thread. The agent's description says most major engines, “JavaScript, Python, Java, PCRE”, reject these patterns. That one is easy to check, so I tried it: Python, JavaScript and PCRE2 reject `(?m)^*`, but Java and Perl accept it. It doesn't change the outcome, if anything it strengthens Toub's case, but it's exactly the sort of confident detail nobody checks once the conversation has moved on.
+
+In Toub's [ten-month report](https://devblogs.microsoft.com/dotnet/ten-months-with-cca-in-dotnet-runtime/), 67.9% of the agent's completed PRs in `dotnet/runtime` were merged, against 87.1% for Microsoft engineers. That PR counts against the agent's merge rate. I'd still have wanted it closed.
 
 ## What do I owe the person I ask to review?
 
 Here's a pull request that arrives in a lot of queues now. A user writes that tax on some invoices looks wrong after the year change. A model turns that sentence into a full bug report with impact, reproduction steps and likely root causes. A developer pastes the report into an agent and writes “fix this”. The agent opens a large PR with a long, confident description. Then: “Can you take a look?”
 
-Every step was reasonable. The text grew at each one. The understanding didn't, until all of it landed on the reviewer, who now has to judge both the problem and the fix. Joel Spolsky called it [“a cardinal, fundamental law of programming”](https://www.joelonsoftware.com/2000/04/06/things-you-should-never-do-part-i/) in 2000: it's harder to read code than to write it. Agents made writing nearly free. Reading costs what it always did.
+Every step was reasonable. The text grew at each one, but the understanding didn't, until all of it landed on the reviewer, who now has to judge both the problem and the fix. Joel Spolsky called it [“a cardinal, fundamental law of programming”](https://www.joelonsoftware.com/2000/04/06/things-you-should-never-do-part-i/) back in 2000: it's harder to read code than to write it. Agents made writing nearly free. Reading costs what it always did.
 
-Toub shows the same cost from the author's side. On a cross-country flight in January he opened nine agent PRs from his phone. Each needed careful review, “the kind that takes at least 30 to 60 minutes per PR”, from colleagues with their own work to do. “A week later, three of those PRs were still open.”
+Toub describes the same cost from the author's side. On a cross-country flight in January he opened nine agent PRs from his phone. Each needed careful review, “the kind that takes at least 30 to 60 minutes per PR”, from colleagues with their own work to do. “A week later, three of those PRs were still open.”
 
-So this is the rule I propose: before you ask for a review, be able to explain the intent and what the change does without the agent in the room. Using an agent is fine. Handing the understanding to the reviewer is not. And in a description you wrote yourself, **say what you didn't verify.** It's the one line a model can't write for you, and it tells the reviewer where to read.
+So what would I rather receive? Something like this:
 
-The same goes for what we send each other outside code. A long message pasted from a model, after which I still have to ask what you want, moves the work to me. Lead with your own words. Link the conversation instead of pasting it. Say what you didn't verify.
+> I can reproduce it with an invoice for work done in December and billed in January. The patch picks the rate from the service date. What I haven't checked is whether that's actually the rule Finance uses. Could we settle that before we merge it?
 
-## One question to take with you
+That's four sentences. The author has reproduced the problem, knows where their knowledge ends and asks for one specific thing. Whether an agent wrote the patch doesn't really matter. The author can explain it, and the line doing most of the work is “what I haven't checked”.
 
-Could the author of your last merged PR explain it without the agent?
+Chat works the same way. If I get a long message pasted from a model and still have to ask what the sender actually wants, the work has moved to me.
+
+The next time I ask someone to take a look, I'd like to be able to tell them what I checked and what I'm still unsure about. Otherwise, what exactly am I asking them to review?
 
 ## The talk, slide by slide
 
@@ -186,7 +192,7 @@ In the room, I pick the column for whoever is listening.
 {{< /slide >}}
 
 {{< slide n="14" title="So, does code quality still matter?" >}}
-Kanat-Alexander's answer is durability: how long the code will need looking after decides how much its structure deserves. I add a second question: how closely to read each change, which depends on impact and detectability.
+Kanat-Alexander's answer is durability: how long the code will need looking after decides how much to invest in the component. I add a second question: how closely to read each change, which depends on impact and detectability.
 
 - **Disposable code: less.** Skip the reusable design. Still check the answer.
 - **Durable code: yes.** Structure matters more than ever. Someone has to understand it next year.
