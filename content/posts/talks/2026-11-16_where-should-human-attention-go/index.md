@@ -1,7 +1,7 @@
 ---
 title: "Where should human attention go?"
 date: 2026-11-16
-draft: true
+draft: false
 description: "Agents write more of our code. Which of it deserves a human's careful reading, what that reading can catch, and what an author owes the person they ask to review."
 categories:
   - "talks"
