@@ -2,28 +2,46 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
   xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
+    <loc>https://blog.asabla.net/tags/agents/</loc>
+    <lastmod>2026-11-16T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://blog.asabla.net/tags/ai/</loc>
+    <lastmod>2026-11-16T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://blog.asabla.net/categories/</loc>
+    <lastmod>2026-11-16T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://blog.asabla.net/tags/code-quality/</loc>
+    <lastmod>2026-11-16T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://blog.asabla.net/tags/code-review/</loc>
+    <lastmod>2026-11-16T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://blog.asabla.net/</loc>
+    <lastmod>2026-11-16T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://blog.asabla.net/posts/</loc>
+    <lastmod>2026-11-16T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://blog.asabla.net/tags/</loc>
+    <lastmod>2026-11-16T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://blog.asabla.net/categories/talks/</loc>
+    <lastmod>2026-11-16T00:00:00+00:00</lastmod>
+  </url><url>
+    <loc>https://blog.asabla.net/posts/talks/2026-11-16_where-should-human-attention-go/</loc>
+    <lastmod>2026-11-16T00:00:00+00:00</lastmod>
+  </url><url>
     <loc>https://blog.asabla.net/tags/blog/</loc>
     <lastmod>2021-11-03T20:48:21+01:00</lastmod>
   </url><url>
-    <loc>https://blog.asabla.net/categories/</loc>
-    <lastmod>2021-11-03T20:48:21+01:00</lastmod>
-  </url><url>
     <loc>https://blog.asabla.net/posts/random/2021-11-03_getting-things-started/</loc>
-    <lastmod>2021-11-03T20:48:21+01:00</lastmod>
-  </url><url>
-    <loc>https://blog.asabla.net/</loc>
-    <lastmod>2021-11-03T20:48:21+01:00</lastmod>
-  </url><url>
-    <loc>https://blog.asabla.net/posts/</loc>
     <lastmod>2021-11-03T20:48:21+01:00</lastmod>
   </url><url>
     <loc>https://blog.asabla.net/categories/random/</loc>
     <lastmod>2021-11-03T20:48:21+01:00</lastmod>
   </url><url>
     <loc>https://blog.asabla.net/tags/random/</loc>
-    <lastmod>2021-11-03T20:48:21+01:00</lastmod>
-  </url><url>
-    <loc>https://blog.asabla.net/tags/</loc>
     <lastmod>2021-11-03T20:48:21+01:00</lastmod>
   </url><url>
     <loc>https://blog.asabla.net/posts/random/2021-10-28_first-post/</loc>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Ai on Just a bunch of stuff</title>
+    <link>https://blog.asabla.net/tags/ai/</link>
+    <description>Recent content in Ai on Just a bunch of stuff</description>
+    <generator>Hugo</generator>
+    <language>en-us</language>
+    <lastBuildDate>Mon, 16 Nov 2026 00:00:00 +0000</lastBuildDate>
+    <atom:link href="https://blog.asabla.net/tags/ai/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Where should human attention go?</title>
+      <link>https://blog.asabla.net/posts/talks/2026-11-16_where-should-human-attention-go/</link>
+      <pubDate>Mon, 16 Nov 2026 00:00:00 +0000</pubDate>
+      <guid>https://blog.asabla.net/posts/talks/2026-11-16_where-should-human-attention-go/</guid>
+      <description>&lt;p&gt;Say Finance asks us for a CSV so they can look into something. I&amp;rsquo;d probably write the query, check the numbers with whoever asked for it and leave the script somewhere in case they ask again. I&amp;rsquo;ve no particular reason to build anything more elaborate than that.&lt;/p&gt;&#xA;&lt;p&gt;Now suppose they do ask again, and eventually someone uses that file to close the books. If I&amp;rsquo;m reviewing a change to the export at that point, I&amp;rsquo;d like to know one thing. If the query leaves out a customer, how would we notice?&lt;/p&gt;&#xA;&lt;p&gt;That&amp;rsquo;s roughly what I want to know whenever an agent&amp;rsquo;s pull request lands in my queue. I&amp;rsquo;ll admit I skim the code that puts commas in the right places. I want to read the query that decides who gets a row.&lt;/p&gt;</description>
+    </item>
+  </channel>
+</rss>

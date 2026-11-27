@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html class="no-js" lang="en-us">
+<head>
+	<meta charset="UTF-8">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="theme-color" content="#1b1b1b">
+	<title>Where should human attention go? | Just a bunch of stuff</title>
+	<script>(function(d,e){d[e]=d[e].replace("no-js","js");})(document.documentElement,"className");</script>
+	<meta name="description" content="Agents write more of our code. Which of it deserves a human&#39;s careful reading, what that reading can catch, and what an author owes the person they ask to review.">
+	<link rel="stylesheet" href="/css/bundle.css">
+	<link rel="stylesheet" href="/css/talk-slides.css">
+	<link rel="icon" href="/icons/16.png" sizes="16x16" type="image/png">
+	<link rel="icon" href="/icons/32.png" sizes="32x32" type="image/png">
+	<link rel="manifest" href="/manifest.json">
+</head>
+<body class="body kind-page">
+	<header class="header">
+	<a class="logo" href="/">Just a bunch of stuff</a>
+	
+<nav class="main-nav" role="navigation">
+	<button id="toggle" class="main-nav__btn" aria-label="Menu toggle" aria-expanded="false" tabindex="0">
+		<div class="main-nav__btn-box" tabindex="-1">
+			<svg class="main-nav__icon icon-menu" width="18" height="18" viewBox="0 0 18 18">
+				<path class="icon-menu__burger" d="M18 0v3.6H0V0h18zM0 10.8h18V7.2H0v3.6zM0 18h18v-3.6H0V18z"/>
+				<path class="icon-menu__x" d="M11.55 9L18 15.45 15.45 18 9 11.55 2.55 18 0 15.45 6.45 9 0 2.55 2.55 0 9 6.45 15.45 0 18 2.55 11.55 9z"/>
+			</svg>
+		</div>
+	</button>
+	<ul id="menu" class="main-nav__list">
+			<li class="main-nav__item">
+				<a class="main-nav__link" href="/about/">
+					
+					<span class="main-nav__text">About this blog</span>
+					
+				</a>
+			</li>
+	</ul>
+</nav>
+</header>
+	<div class="primary">
+	
+	<main class="main">
+		
+<nav class="breadcrumb block" aria-label="breadcrumb">
+	<ol class="breadcrumb__list">
+		
+		<li class="breadcrumb__item">
+			<a class="breadcrumbs__link" href="/">Home</a>
+		</li>
+		<li class="breadcrumb__item">
+			<a class="breadcrumbs__link" href="/posts/">Posts</a>
+		</li>
+		<li class="breadcrumbs__item breadcrumb__item--active" aria-current="page">Where should human attention go?</li>
+	</ol>
+</nav>
+		<div class="single block">
+			<article class="entry">
+				<h1 class="entry__title">Where should human attention go?</h1>
+				<div class="entry__content"><p>Say Finance asks us for a CSV so they can look into something. I&rsquo;d probably write the query, check the numbers with whoever asked for it and leave the script somewhere in case they ask again. I&rsquo;ve no particular reason to build anything more elaborate than that.</p>
+<p>Now suppose they do ask again, and eventually someone uses that file to close the books. If I&rsquo;m reviewing a change to the export at that point, I&rsquo;d like to know one thing. If the query leaves out a customer, how would we notice?</p>
+<p>That&rsquo;s roughly what I want to know whenever an agent&rsquo;s pull request lands in my queue. I&rsquo;ll admit I skim the code that puts commas in the right places. I want to read the query that decides who gets a row.</p>
+<h2 id="what-deserves-scrutiny">What deserves scrutiny?</h2>
+<p>The export didn&rsquo;t change. What changed is that someone started depending on it.</p>
+<p>Max Kanat-Alexander has a name for that in his talk <a href="https://www.youtube.com/watch?v=bU5gDVyu_28">“Does Code Quality Still Matter? It Depends on This”</a>. Software sits somewhere between <em>disposable</em> and <em>durable</em>, and “we will apply engineering rigor to the degree of disposability of the software.” The first month, the export was disposable. Once Finance closed the books on it, it was durable, and nobody told us.</p>
+<p>Durability tells me how much to invest in the component: its structure, its tests, someone who owns it. It doesn&rsquo;t tell me how closely to read the change in front of me, and I think those are two different questions. A one-shot migration against production data runs for seconds and nobody will ever maintain it, so there&rsquo;s little point investing in its design. It&rsquo;s still the change I&rsquo;d read most carefully that day, because it can&rsquo;t be undone.</p>
+<p>For the change itself, I end up asking two other things: how bad is it if this is wrong, and would we notice? Those happen to be two of the three risk factors Birgitta Böckeler uses in <a href="https://martinfowler.com/articles/exploring-gen-ai/to-vibe-or-not-vibe.html">To vibe or not to vibe</a>, impact and detectability. Her third is probability. A rounding bug on an admin screen fails loudly and costs little. A filter that drops one customer from the export fails silently, and Finance closes the month on it.</p>
+<p>And for the first, one-off version of the export, I&rsquo;d happily skip a reusable interface, a tidy module structure and tests for cases nobody will hit. I wouldn&rsquo;t skip checking the numbers before they went to Finance. Spending less on a disposable thing means less structure, not unchecked results.</p>
+<h2 id="what-can-scrutiny-catch">What can scrutiny catch?</h2>
+<p>In October 2025, Stephen Toub assigned GitHub&rsquo;s Copilot coding agent an issue in <code>dotnet/runtime</code>. The .NET regex parser accepted quantifiers on anchors, patterns like <code>^*</code> and <code>$+</code>, and the issue proposed rejecting them as invalid. The agent <a href="https://github.com/dotnet/runtime/pull/120638">opened a PR</a> that did exactly that. Among the test updates in its description is a line saying it had commented out patterns like <code>(?m)^*</code> in a file called <code>RegexRustTests.cs</code>.</p>
+<p>If you&rsquo;ve ever reviewed compatibility tests, you can probably guess where this goes.</p>
+<p>Toub quoted the line about <code>RegexRustTests.cs</code> and asked: “does this mean there are mainstream engines that permit this?” The agent said yes, Rust&rsquo;s engine does, and the tests had been ported from Rust&rsquo;s own suite. Toub&rsquo;s answer: “In that case, we should leave the behavior as-is.” A quantifier on an anchor doesn&rsquo;t hurt anything, follows reasonable rules and is supported by other engines, and the existing tests already covered it. He closed the PR and the issue.</p>
+<p>Nothing in the diff looked broken. The parser did what the issue asked. What stopped it was someone reading a filename and asking one question.</p>
+<p>There&rsquo;s a smaller version of the same thing in that thread. The agent&rsquo;s description says most major engines, “JavaScript, Python, Java, PCRE”, reject these patterns. That one is easy to check, so I tried it: Python, JavaScript and PCRE2 reject <code>(?m)^*</code>, but Java and Perl accept it. It doesn&rsquo;t change the outcome, if anything it strengthens Toub&rsquo;s case, but it&rsquo;s exactly the sort of confident detail nobody checks once the conversation has moved on.</p>
+<p>In Toub&rsquo;s <a href="https://devblogs.microsoft.com/dotnet/ten-months-with-cca-in-dotnet-runtime/">ten-month report</a>, 67.9% of the agent&rsquo;s completed PRs in <code>dotnet/runtime</code> were merged, against 87.1% for Microsoft engineers. That PR counts against the agent&rsquo;s merge rate. I&rsquo;d still have wanted it closed.</p>
+<h2 id="what-do-i-owe-the-person-i-ask-to-review">What do I owe the person I ask to review?</h2>
+<p>Here&rsquo;s a pull request that arrives in a lot of queues now. A user writes that tax on some invoices looks wrong after the year change. A model turns that sentence into a full bug report with impact, reproduction steps and likely root causes. A developer pastes the report into an agent and writes “fix this”. The agent opens a large PR with a long, confident description. Then: “Can you take a look?”</p>
+<p>Every step was reasonable. The text grew at each one, but the understanding didn&rsquo;t, until all of it landed on the reviewer, who now has to judge both the problem and the fix. Joel Spolsky called it <a href="https://www.joelonsoftware.com/2000/04/06/things-you-should-never-do-part-i/">“a cardinal, fundamental law of programming”</a> back in 2000: it&rsquo;s harder to read code than to write it. Agents made writing nearly free. Reading costs what it always did.</p>
+<p>Toub describes the same cost from the author&rsquo;s side. On a cross-country flight in January he opened nine agent PRs from his phone. Each needed careful review, “the kind that takes at least 30 to 60 minutes per PR”, from colleagues with their own work to do. “A week later, three of those PRs were still open.”</p>
+<p>So what would I rather receive? Something like this:</p>
+<blockquote>
+<p>I can reproduce it with an invoice for work done in December and billed in January. The patch picks the rate from the service date. What I haven&rsquo;t checked is whether that&rsquo;s actually the rule Finance uses. Could we settle that before we merge it?</p>
+</blockquote>
+<p>That&rsquo;s four sentences. The author has reproduced the problem, knows where their knowledge ends and asks for one specific thing. Whether an agent wrote the patch doesn&rsquo;t really matter. The author can explain it, and the line doing most of the work is “what I haven&rsquo;t checked”.</p>
+<p>Chat works the same way. If I get a long message pasted from a model and still have to ask what the sender actually wants, the work has moved to me.</p>
+<p>The next time I ask someone to take a look, I&rsquo;d like to be able to tell them what I checked and what I&rsquo;m still unsure about. Otherwise, what exactly am I asking them to review?</p>
+<h2 id="the-talk-slide-by-slide">The talk, slide by slide</h2>
+<p>This post grew out of a talk. If you saw it, here are the slides and what I say on each. Click into the deck and use the arrow keys, or download the PDF.</p>
+<figure class="slides-embed" style="display:block;width:100%;margin:2rem 0">
+  <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;border:1px solid rgba(127,127,127,.25);background:#111215">
+    <iframe src="/talks/where-attention-goes/?embed&amp;theme=dark" title="Where should human attention go?" loading="lazy" allow="fullscreen" allowfullscreen
+      style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>
+  </div>
+  <figcaption style="display:flex;gap:1rem;flex-wrap:wrap;justify-content:space-between;font-size:.9em;margin-top:.5rem;opacity:.85">
+    <span>Click the slides, then use ← → to step through. <kbd>F</kbd> for fullscreen.</span>
+    <span>
+      <a href="/talks/where-attention-goes/" target="_blank" rel="noopener">Open in a new tab</a> · <a href="/talks/where-attention-goes/where-attention-goes.pdf" download>Download PDF</a>
+    </span>
+  </figcaption>
+</figure>
+
+<section class="talk-slide" id="slide-1">
+  <h2 class="talk-slide__title"><span class="talk-slide__num">01</span> Where should human attention go?</h2>
+  <div class="talk-slide__body">
+    <figure class="talk-slide__media" style="display:block;margin:0">
+      <a href="/talks/where-attention-goes/#1" target="_blank" rel="noopener" title="Open slide 1 in the deck">
+        <img src="/posts/talks/2026-11-16_where-should-human-attention-go/slides/01.png" width="1600" height="900" loading="lazy" alt="Slide 1: Where should human attention go?">
+      </a>
+      <figcaption><a href="/talks/where-attention-goes/#1" target="_blank" rel="noopener">Open slide 1 in the deck</a></figcaption>
+    </figure>
+    <div class="talk-slide__notes">
+<p>There&rsquo;s a lot of code. Most of it is checked by machines, or by nobody. A few places deserve a human&rsquo;s full attention.</p>
+<p>The question isn&rsquo;t whether to use agents. It&rsquo;s where to spend the scarce thing: a human who understands.</p>
+
+    </div>
+  </div>
+</section>
+
+<section class="talk-slide" id="slide-2">
+  <h2 class="talk-slide__title"><span class="talk-slide__num">02</span> Two questions</h2>
+  <div class="talk-slide__body">
+    <figure class="talk-slide__media" style="display:block;margin:0">
+      <a href="/talks/where-attention-goes/#2" target="_blank" rel="noopener" title="Open slide 2 in the deck">
+        <img src="/posts/talks/2026-11-16_where-should-human-attention-go/slides/02.png" width="1600" height="900" loading="lazy" alt="Slide 2: Two questions">
+      </a>
+      <figcaption><a href="/talks/where-attention-goes/#2" target="_blank" rel="noopener">Open slide 2 in the deck</a></figcaption>
+    </figure>
+    <div class="talk-slide__notes">
+<p>The talk has two parts, and they&rsquo;re linked. Attention is how we pay for quality, and quality tells us where attention is worth paying.</p>
+<ul>
+<li><strong>Part 1, quality:</strong> which code deserves rigor, and how do we make rigor cheap enough to afford?</li>
+<li><strong>Part 2, attention:</strong> where does a human still need to read, in the code and in what we send each other?</li>
+</ul>
+
+    </div>
+  </div>
+</section>
+
+<section class="talk-slide" id="slide-3">
+  <h2 class="talk-slide__title"><span class="talk-slide__num">03</span> Every outcome is understanding × execution</h2>
+  <div class="talk-slide__body">
+    <figure class="talk-slide__media" style="display:block;margin:0">
+      <a href="/talks/where-attention-goes/#3" target="_blank" rel="noopener" title="Open slide 3 in the deck">
+        <img src="/posts/talks/2026-11-16_where-should-human-attention-go/slides/03.png" width="1600" height="900" loading="lazy" alt="Slide 3: Every outcome is understanding × execution">
+      </a>
+      <figcaption><a href="/talks/where-attention-goes/#3" target="_blank" rel="noopener">Open slide 3 in the deck</a></figcaption>
+    </figure>
+    <div class="talk-slide__notes">
+<p>Kanat-Alexander starts here: everything you want from software depends on understanding it, and on executing on that understanding.</p>
+<p>Treat the multiplication as an illustration, not a formula. Agents make the execution side very tall. The same height is worth much more on a wider base, so how much you gain from agents depends on how well the code is understood.</p>
+<p>Spolsky&rsquo;s <a href="https://www.joelonsoftware.com/2002/11/11/the-law-of-leaky-abstractions/">Law of Leaky Abstractions</a> fits agents well: “the abstractions save us time working, but they don&rsquo;t save us time learning.” An agent is the newest abstraction. Code quality sits on the understanding side. It isn&rsquo;t there to feel nice, and it isn&rsquo;t mainly about correctness.</p>
+
+    </div>
+  </div>
+</section>
+
+<section class="talk-slide" id="slide-4">
+  <h2 class="talk-slide__title"><span class="talk-slide__num">04</span> Structure is the reason we write code at all</h2>
+  <div class="talk-slide__body">
+    <figure class="talk-slide__media" style="display:block;margin:0">
+      <a href="/talks/where-attention-goes/#4" target="_blank" rel="noopener" title="Open slide 4 in the deck">
+        <img src="/posts/talks/2026-11-16_where-should-human-attention-go/slides/04.png" width="1600" height="900" loading="lazy" alt="Slide 4: Structure is the reason we write code at all">
+      </a>
+      <figcaption><a href="/talks/where-attention-goes/#4" target="_blank" rel="noopener">Open slide 4 in the deck</a></figcaption>
+    </figure>
+    <div class="talk-slide__notes">
+<p>Kanat-Alexander shows a map of the Chromium codebase. Nobody can describe all of Chromium, but anyone can describe its URL parser. The deck lets you toggle between <em>Instructions</em> and <em>Components</em>: the parts are the same, but only one view can be reasoned about piece by piece. The component labels are real Chromium top-level directories. The layout is an illustration, not a dependency map.</p>
+<p>The code makes the same point at small scale. Both snippets try to pull the host out of a URL. Give them <code>http://[::1]:8080/</code>. <a href="https://source.chromium.org/chromium/chromium/src/+/main:url/gurl.h"><code>GURL</code></a>, Chromium&rsquo;s URL class, returns <code>[::1]</code>. The inline version cuts at the first colon and returns <code>[</code>. It also accepts any scheme and doesn&rsquo;t lowercase the host. For the http and https URLs this code accepts, <code>GURL</code> hands back a canonical host or says the URL isn&rsquo;t valid, and you can know that without reading its implementation. With the inline version, a reviewer has to read every line to find out what it does.</p>
+<p>That&rsquo;s why “the agent wrote it and the tests pass” isn&rsquo;t the whole story for durable code. Structure is what lets the next person, or the next agent, understand it. In Fowler&rsquo;s words from <em>Refactoring</em>: “Any fool can write code that a computer can understand. Good programmers write code that humans can understand.”</p>
+
+    </div>
+  </div>
+</section>
+
+<section class="talk-slide" id="slide-5">
+  <h2 class="talk-slide__title"><span class="talk-slide__num">05</span> Every change carries two risks</h2>
+  <div class="talk-slide__body">
+    <figure class="talk-slide__media" style="display:block;margin:0">
+      <a href="/talks/where-attention-goes/#5" target="_blank" rel="noopener" title="Open slide 5 in the deck">
+        <img src="/posts/talks/2026-11-16_where-should-human-attention-go/slides/05.png" width="1600" height="900" loading="lazy" alt="Slide 5: Every change carries two risks">
+      </a>
+      <figcaption><a href="/talks/where-attention-goes/#5" target="_blank" rel="noopener">Open slide 5 in the deck</a></figcaption>
+    </figure>
+    <div class="talk-slide__notes">
+<p>Kanat-Alexander says every postmortem he has read comes down to two things. The system was too hard to understand, or someone made it harder.</p>
+<ul>
+<li><strong>Risk 1, now:</strong> the change breaks something. That failure is loud, and we have lots of machinery for it: tests, monitoring, customers.</li>
+<li><strong>Risk 2, later:</strong> the change makes the system harder to understand. That failure is quiet. Almost no tool tells you a change made the system harder to understand. A human reading the structure does.</li>
+</ul>
+<p>The chart redraws Fowler&rsquo;s <a href="https://martinfowler.com/bliki/DesignStaminaHypothesis.html">Design Stamina Hypothesis</a>. Neglecting design gets you further at first, then the curve flattens. Fowler is careful to call it a hypothesis, with no objective proof, and he places the payoff line at “usually weeks not months.” That&rsquo;s his judgment.</p>
+<p>The numbers come from a separate study, Tornhill and Borg&rsquo;s <a href="https://arxiv.org/abs/2203.04374">Code Red</a>, which Fowler later added to <a href="https://martinfowler.com/articles/is-quality-worth-cost.html">Is High Quality Software Worth the Cost?</a> Across 39 proprietary codebases, files that CodeScene rated <em>Alert</em> averaged 15 times as many reported Jira defects per file as files rated <em>Healthy</em>, and 124% more time in development. That&rsquo;s an association in those codebases. It doesn&rsquo;t test where Fowler&rsquo;s payoff line sits.</p>
+
+    </div>
+  </div>
+</section>
+
+<section class="talk-slide" id="slide-6">
+  <h2 class="talk-slide__title"><span class="talk-slide__num">06</span> Match rigor to durability, then make rigor cheap</h2>
+  <div class="talk-slide__body">
+    <figure class="talk-slide__media" style="display:block;margin:0">
+      <a href="/talks/where-attention-goes/#6" target="_blank" rel="noopener" title="Open slide 6 in the deck">
+        <img src="/posts/talks/2026-11-16_where-should-human-attention-go/slides/06.png" width="1600" height="900" loading="lazy" alt="Slide 6: Match rigor to durability, then make rigor cheap">
+      </a>
+      <figcaption><a href="/talks/where-attention-goes/#6" target="_blank" rel="noopener">Open slide 6 in the deck</a></figcaption>
+    </figure>
+    <div class="talk-slide__notes">
+<p>Four things decide where code sits on the scale: the consequences of failure, the cost of replacing it, how many people and systems depend on it, and the cost of maintaining it. If all four are low, the code is disposable. If all four are high, it&rsquo;s durable.</p>
+<p>Kanat-Alexander&rsquo;s rule: “We will apply engineering rigor to the degree of disposability of the software.” AI makes disposable software common, and there you can spend less on structure. You still check the answer. Durable software isn&rsquo;t going away. There will be more of it, and its structure matters more than ever. Spolsky drew a similar map in 2002 with <a href="https://www.joelonsoftware.com/2002/05/06/five-worlds/">Five Worlds</a>, where throwaway code is one of the worlds. Agents moved a lot of work into it.</p>
+<p>Rigor has a human part and an automated part, shown as the two halves of each bar. Making rigor cheap means moving it from the first to the second: the same rigor with less human time. Once rigor is cheap, guessing wrong about where something sits costs little.</p>
+
+    </div>
+  </div>
+</section>
+
+<section class="talk-slide" id="slide-7">
+  <h2 class="talk-slide__title"><span class="talk-slide__num">07</span> Disposable or durable is a scale, not a label</h2>
+  <div class="talk-slide__body">
+    <figure class="talk-slide__media" style="display:block;margin:0">
+      <a href="/talks/where-attention-goes/#7" target="_blank" rel="noopener" title="Open slide 7 in the deck">
+        <img src="/posts/talks/2026-11-16_where-should-human-attention-go/slides/07.png" width="1600" height="900" loading="lazy" alt="Slide 7: Disposable or durable is a scale, not a label">
+      </a>
+      <figcaption><a href="/talks/where-attention-goes/#7" target="_blank" rel="noopener">Open slide 7 in the deck</a></figcaption>
+    </figure>
+    <div class="talk-slide__notes">
+<p>Disposability belongs to a component, not only to an app. The made-up invoicing platform on the slide leans durable as a system, because it holds money, tax and contracts. Most of its code by volume leans disposable: admin screens, data mapping, templates, scripts.</p>
+<p>Context matters in two ways. First, consequences alone can pull something towards durable. Migration scripts are thrown away after they run, but they&rsquo;re irreversible on production data. When unsure, lean durable. Second, things drift. A CSV export is disposable for one analysis, and durable once finance closes the month on it. Code gains dependents and moves towards durable without anyone saying so.</p>
+<p>Review demands vary by repository too. In Toub&rsquo;s report, agent PRs drew 3.73 review comments per 100 changed lines in <code>dotnet/runtime</code> and 0.37 in the MCP C# SDK, a greenfield project started in 2025. These are two different repositories, and a young SDK still has a durable public API, so I read it as how much review depends on context, not as a measure of durability.</p>
+
+    </div>
+  </div>
+</section>
+
+<section class="talk-slide" id="slide-8">
+  <h2 class="talk-slide__title"><span class="talk-slide__num">08</span> Two levers that free up attention</h2>
+  <div class="talk-slide__body">
+    <figure class="talk-slide__media" style="display:block;margin:0">
+      <a href="/talks/where-attention-goes/#8" target="_blank" rel="noopener" title="Open slide 8 in the deck">
+        <img src="/posts/talks/2026-11-16_where-should-human-attention-go/slides/08.png" width="1600" height="900" loading="lazy" alt="Slide 8: Two levers that free up attention">
+      </a>
+      <figcaption><a href="/talks/where-attention-goes/#8" target="_blank" rel="noopener">Open slide 8 in the deck</a></figcaption>
+    </figure>
+    <div class="talk-slide__notes">
+<p><strong>Lever A: make more things disposable.</strong> Isolate it, let nothing depend on it, keep a durable fallback, and give it an end date. Kanat-Alexander calls this a new discipline of software engineering. Fowler&rsquo;s <a href="https://martinfowler.com/bliki/SacrificialArchitecture.html">Sacrificial Architecture</a> is an older version of the idea: “often the best code you can write now is code you&rsquo;ll discard in a couple of years time.” His caveat matters too. Knowing code is sacrificial doesn&rsquo;t mean abandoning its internal quality.</p>
+<p><strong>Lever B: make rigor cheap.</strong> Standardize, so there is less to reason about. Run checks in the workflow, so nobody has to opt in. Make testing easy. Turn strictness to the maximum on day one. Toub&rsquo;s <a href="https://devblogs.microsoft.com/dotnet/ten-months-with-cca-in-dotnet-runtime/">ten-month report</a> is the best evidence for this lever. At launch the agent couldn&rsquo;t build or run tests. The team opened the firewall to its package feeds, wrote down its conventions and added setup steps. Agent PRs created before those changes merged 38% of the time, and 69% after. Several things changed at once, but Toub&rsquo;s own conclusion is that “preparation matters more than the model.”</p>
+
+    </div>
+  </div>
+</section>
+
+<section class="talk-slide" id="slide-9">
+  <h2 class="talk-slide__title"><span class="talk-slide__num">09</span> A PR nobody upstream understood</h2>
+  <div class="talk-slide__body">
+    <figure class="talk-slide__media" style="display:block;margin:0">
+      <a href="/talks/where-attention-goes/#9" target="_blank" rel="noopener" title="Open slide 9 in the deck">
+        <img src="/posts/talks/2026-11-16_where-should-human-attention-go/slides/09.png" width="1600" height="900" loading="lazy" alt="Slide 9: A PR nobody upstream understood">
+      </a>
+      <figcaption><a href="/talks/where-attention-goes/#9" target="_blank" rel="noopener">Open slide 9 in the deck</a></figcaption>
+    </figure>
+    <div class="talk-slide__notes">
+<p>This is a composite scenario, and every step in it is normal on its own. An end user notices a symptom. A model expands it into a confident bug report. A developer pastes that into an agent and writes “fix this.” The agent opens a large PR with a long description. Then someone asks you to take a look.</p>
+<p>The amount of text grows at every step. The amount of understanding doesn&rsquo;t, until it all lands on the reviewer at once. More text along the way did not mean more understanding. Often it meant less, because the work looked finished.</p>
+
+    </div>
+  </div>
+</section>
+
+<section class="talk-slide" id="slide-10">
+  <h2 class="talk-slide__title"><span class="talk-slide__num">10</span> Writing got cheap. Reading didn&#39;t.</h2>
+  <div class="talk-slide__body">
+    <figure class="talk-slide__media" style="display:block;margin:0">
+      <a href="/talks/where-attention-goes/#10" target="_blank" rel="noopener" title="Open slide 10 in the deck">
+        <img src="/posts/talks/2026-11-16_where-should-human-attention-go/slides/10.png" width="1600" height="900" loading="lazy" alt="Slide 10: Writing got cheap. Reading didn&#39;t.">
+      </a>
+      <figcaption><a href="/talks/where-attention-goes/#10" target="_blank" rel="noopener">Open slide 10 in the deck</a></figcaption>
+    </figure>
+    <div class="talk-slide__notes">
+<p>In 2000, Spolsky called it “a cardinal, fundamental law of programming”: <a href="https://www.joelonsoftware.com/2000/04/06/things-you-should-never-do-part-i/">it&rsquo;s harder to read code than to write it</a>. Agents widened that gap. Writing is now nearly free, and reading costs what it always did.</p>
+<p>Toub opened nine agent PRs from his phone during a flight. Each needed at least 30 to 60 minutes of careful review, from colleagues who had their own work to do. A week later, three were still open. “One person with good judgment and a phone can generate PRs faster than a team can review them.”</p>
+<p>His <code>dotnet/runtime</code> numbers over ten months:</p>
+<ul>
+<li>878 agent PRs.</li>
+<li>67.9% of the agent&rsquo;s completed PRs merged, against 87.1% for Microsoft engineers.</li>
+<li>16.5 comments on the average merged agent PR, against 12.4 for human PRs. The count includes the agent&rsquo;s replies and bot messages.</li>
+<li>3 of 535 merged agent PRs reverted, against 33 of 4,251 other merged PRs. Toub notes that the samples are too small for the difference to mean much.</li>
+</ul>
+<p>These numbers describe review workload. They can&rsquo;t tell us why quality held. That workload also lands on a few people: the top two reviewers wrote 36% of all human feedback on agent PRs.</p>
+<p>The ground rule I propose is the cheapest fix for the chain on the previous slide: <strong>the author can explain the intent and what the change does, without the agent in the room.</strong> Using an agent is fine. Handing the understanding to the reviewer is not.</p>
+
+    </div>
+  </div>
+</section>
+
+<section class="talk-slide" id="slide-11">
+  <h2 class="talk-slide__title"><span class="talk-slide__num">11</span> When does a human need to read the code?</h2>
+  <div class="talk-slide__body">
+    <figure class="talk-slide__media" style="display:block;margin:0">
+      <a href="/talks/where-attention-goes/#11" target="_blank" rel="noopener" title="Open slide 11 in the deck">
+        <img src="/posts/talks/2026-11-16_where-should-human-attention-go/slides/11.png" width="1600" height="900" loading="lazy" alt="Slide 11: When does a human need to read the code?">
+      </a>
+      <figcaption><a href="/talks/where-attention-goes/#11" target="_blank" rel="noopener">Open slide 11 in the deck</a></figcaption>
+    </figure>
+    <div class="talk-slide__notes">
+<p>Two questions decide how much reading a change needs: how bad is it if this is wrong, and would we notice? Those are two of the three risk factors Birgitta Böckeler uses in <a href="https://martinfowler.com/articles/exploring-gen-ai/to-vibe-or-not-vibe.html">To vibe or not to vibe</a>: probability, impact and detectability. The matrix leaves out probability. Her sanity check: “Would you ship this if you were on call tonight?”</p>
+<p>Each cell gets a review mode adapted from Rouan Wilsenach&rsquo;s <a href="https://martinfowler.com/articles/ship-show-ask.html">Ship / Show / Ask</a>. In his version, Ship merges directly, Show merges and invites feedback afterwards, and Ask waits for review before merging. Pairing the modes with the risk factors, and sampling the output under Show, are my additions:</p>
+<ul>
+<li><strong>Low impact, fails loudly → Ship.</strong> Let machines check it, and generate it all the way.</li>
+<li><strong>Low impact, fails silently → Show.</strong> Merge, then sample what it produces instead of reading the code first.</li>
+<li><strong>High impact, fails loudly → Ask.</strong> Check that the tests that would catch a failure exist, then read the diff.</li>
+<li><strong>High impact, fails silently → Ask, and read every line.</strong> A human owns the specification and the test cases.</li>
+</ul>
+<p>Silent failures are where human reading pays off most. Toub&rsquo;s warning belongs here: agents can write tests that assert the current, wrong behaviour, and “such tests create false confidence and will cause future correct fixes to appear as regressions.”</p>
+<p>In every cell, read the structure: new dependencies, new patterns and crossed boundaries. You can skip generated lines. You can&rsquo;t skip the shape they give the system.</p>
+
+    </div>
+  </div>
+</section>
+
+<section class="talk-slide" id="slide-12">
+  <h2 class="talk-slide__title"><span class="talk-slide__num">12</span> Who is this text actually for?</h2>
+  <div class="talk-slide__body">
+    <figure class="talk-slide__media" style="display:block;margin:0">
+      <a href="/talks/where-attention-goes/#12" target="_blank" rel="noopener" title="Open slide 12 in the deck">
+        <img src="/posts/talks/2026-11-16_where-should-human-attention-go/slides/12.png" width="1600" height="900" loading="lazy" alt="Slide 12: Who is this text actually for?">
+      </a>
+      <figcaption><a href="/talks/where-attention-goes/#12" target="_blank" rel="noopener">Open slide 12 in the deck</a></figcaption>
+    </figure>
+    <div class="talk-slide__notes">
+<p>The same chain happens in chat. You get a long message pasted from a model, and you still have to ask what the sender wants. Often it won&rsquo;t be read at all. It&rsquo;ll be fed into another model. You end up with two experts and two models, and no expertise exchanged.</p>
+<p>This isn&rsquo;t anti-AI. Using a model to think something through is great. The agreement is about what we hand to each other:</p>
+<ol>
+<li>Lead with your own words.</li>
+<li>Link the conversation instead of pasting it.</li>
+<li>Say what you didn&rsquo;t verify.</li>
+<li>Don&rsquo;t send what you wouldn&rsquo;t read yourself. That includes tickets and PR descriptions.</li>
+</ol>
+<p>Fowler put the reason well: “I want understanding to grow in my brain, not the LLM&rsquo;s transient session.”</p>
+
+    </div>
+  </div>
+</section>
+
+<section class="talk-slide" id="slide-13">
+  <h2 class="talk-slide__title"><span class="talk-slide__num">13</span> What this means for…</h2>
+  <div class="talk-slide__body">
+    <figure class="talk-slide__media" style="display:block;margin:0">
+      <a href="/talks/where-attention-goes/#13" target="_blank" rel="noopener" title="Open slide 13 in the deck">
+        <img src="/posts/talks/2026-11-16_where-should-human-attention-go/slides/13.png" width="1600" height="900" loading="lazy" alt="Slide 13: What this means for…">
+      </a>
+      <figcaption><a href="/talks/where-attention-goes/#13" target="_blank" rel="noopener">Open slide 13 in the deck</a></figcaption>
+    </figure>
+    <div class="talk-slide__notes">
+<p>In the room, I pick the column for whoever is listening.</p>
+<ul>
+<li><strong>Developers:</strong> explain the change without the agent. Write the PR description yourself. Spend your reading on silent, high-impact code and on anything that changes the structure.</li>
+<li><strong>Team leads:</strong> plan for review capacity, not output. Name owners for the code that must be read. Model the communication norm in your own messages.</li>
+<li><strong>Decision makers:</strong> decide which systems are durable, and fund them like it. Invest in cheap rigor through standards, tooling and test infrastructure. Build safe places for disposable work.</li>
+</ul>
+
+    </div>
+  </div>
+</section>
+
+<section class="talk-slide" id="slide-14">
+  <h2 class="talk-slide__title"><span class="talk-slide__num">14</span> So, does code quality still matter?</h2>
+  <div class="talk-slide__body">
+    <figure class="talk-slide__media" style="display:block;margin:0">
+      <a href="/talks/where-attention-goes/#14" target="_blank" rel="noopener" title="Open slide 14 in the deck">
+        <img src="/posts/talks/2026-11-16_where-should-human-attention-go/slides/14.png" width="1600" height="900" loading="lazy" alt="Slide 14: So, does code quality still matter?">
+      </a>
+      <figcaption><a href="/talks/where-attention-goes/#14" target="_blank" rel="noopener">Open slide 14 in the deck</a></figcaption>
+    </figure>
+    <div class="talk-slide__notes">
+<p>Kanat-Alexander&rsquo;s answer is durability: how long the code will need looking after decides how much to invest in the component. I add a second question: how closely to read each change, which depends on impact and detectability.</p>
+<ul>
+<li><strong>Disposable code: less.</strong> Skip the reusable design. Still check the answer.</li>
+<li><strong>Durable code: yes.</strong> Structure matters more than ever. Someone has to understand it next year.</li>
+<li><strong>Each change: it depends</strong> on the impact if it&rsquo;s wrong and whether you&rsquo;d notice. A one-shot migration deserves the closest read of the day.</li>
+<li><strong>Does it have to be expensive? No.</strong> Standards, checks in the workflow, easy tests and strictness make it cheap.</li>
+</ul>
+<p>Questions to take home:</p>
+<ol>
+<li>Which parts of your system would you want a human to have read line by line?</li>
+<li>Could the author of your last merged PR explain it without the agent?</li>
+<li>Where is disposable code quietly becoming durable?</li>
+<li>What one check could run in your workflow tomorrow, so nobody has to remember it?</li>
+</ol>
+
+    </div>
+  </div>
+</section>
+
+<section class="talk-slide" id="slide-15">
+  <h2 class="talk-slide__title"><span class="talk-slide__num">15</span> Sources</h2>
+  <div class="talk-slide__body">
+    <figure class="talk-slide__media" style="display:block;margin:0">
+      <a href="/talks/where-attention-goes/#15" target="_blank" rel="noopener" title="Open slide 15 in the deck">
+        <img src="/posts/talks/2026-11-16_where-should-human-attention-go/slides/15.png" width="1600" height="900" loading="lazy" alt="Slide 15: Sources">
+      </a>
+      <figcaption><a href="/talks/where-attention-goes/#15" target="_blank" rel="noopener">Open slide 15 in the deck</a></figcaption>
+    </figure>
+    <div class="talk-slide__notes">
+<p><strong>The frame</strong></p>
+<ul>
+<li>Max Kanat-Alexander, <a href="https://www.youtube.com/watch?v=bU5gDVyu_28">“Does Code Quality Still Matter? It Depends on This”</a>, AI Engineer, 2026. The durability framework, Part 1 and Kanat-Alexander&rsquo;s part of the closing answer summarise and paraphrase this talk.</li>
+</ul>
+<p><strong>Joel Spolsky</strong></p>
+<ul>
+<li><a href="https://www.joelonsoftware.com/2000/04/06/things-you-should-never-do-part-i/">Things You Should Never Do, Part I</a>, 2000</li>
+<li><a href="https://www.joelonsoftware.com/2002/05/06/five-worlds/">Five Worlds</a>, 2002</li>
+<li><a href="https://www.joelonsoftware.com/2002/11/11/the-law-of-leaky-abstractions/">The Law of Leaky Abstractions</a>, 2002</li>
+</ul>
+<p><strong>Martin Fowler and martinfowler.com</strong></p>
+<ul>
+<li>Martin Fowler, <em>Refactoring</em>, Addison-Wesley, 1999</li>
+<li>Martin Fowler, <a href="https://martinfowler.com/bliki/DesignStaminaHypothesis.html">Design Stamina Hypothesis</a>, 2007</li>
+<li>Martin Fowler, <a href="https://martinfowler.com/articles/is-quality-worth-cost.html">Is High Quality Software Worth the Cost?</a>, 2019, with the 2024 addendum on Tornhill &amp; Borg</li>
+<li>Martin Fowler, <a href="https://martinfowler.com/bliki/SacrificialArchitecture.html">Sacrificial Architecture</a>, 2014</li>
+<li>Martin Fowler, <a href="https://martinfowler.com/fragments/2026-04-29.html">Fragments: April 29, 2026</a></li>
+<li>Birgitta Böckeler, <a href="https://martinfowler.com/articles/exploring-gen-ai/to-vibe-or-not-vibe.html">To vibe or not to vibe</a>, 2025</li>
+<li>Rouan Wilsenach, <a href="https://martinfowler.com/articles/ship-show-ask.html">Ship / Show / Ask</a>, 2021</li>
+<li>Margaret-Anne Storey on cognitive debt, in Fowler&rsquo;s <a href="https://martinfowler.com/fragments/2026-04-02.html">Fragments: April 2, 2026</a></li>
+</ul>
+<p><strong>Stephen Toub and dotnet/runtime</strong></p>
+<ul>
+<li><a href="https://devblogs.microsoft.com/dotnet/ten-months-with-cca-in-dotnet-runtime/">Ten Months with Copilot Coding Agent in dotnet/runtime</a>, .NET Blog, March 2026</li>
+<li><a href="https://github.blog/ai-and-ml/generative-ai/migrating-the-github-copilot-runtime-to-rust-using-copilot/">Migrating the GitHub Copilot runtime to Rust, using Copilot</a>, GitHub Blog, September 2026</li>
+<li><a href="https://github.com/dotnet/runtime/pull/120638">dotnet/runtime#120638</a>, the closed regex PR and its review, October 2025</li>
+</ul>
+<p><strong>Research</strong></p>
+<ul>
+<li>Adam Tornhill and Markus Borg, <a href="https://arxiv.org/abs/2203.04374">Code Red: The Business Impact of Code Quality</a>, TechDebt 2022</li>
+</ul>
+<p><strong>Also</strong></p>
+<ul>
+<li>K. Niederhoffer et al., <a href="https://hbr.org/2025/09/ai-generated-workslop-is-destroying-productivity">AI-Generated “Workslop” Is Destroying Productivity</a>, HBR, 2025, and the critique by Jason Collins, <a href="https://blog.jcx.au/posts/is-there-an-ai-workslop-problem">Is there an AI workslop problem?</a> The talk mentions the survey as a signal, not a measurement.</li>
+<li>Chromium source: <a href="https://source.chromium.org/chromium/chromium/src/+/main:url/gurl.h">url/gurl.h</a></li>
+</ul>
+<p>The understanding × execution panels, the rigor bars, the invoicing platform and the PR chain are illustrations made for this talk, not measurements.</p>
+
+    </div>
+  </div>
+</section></div>
+				
+				<footer class="entry__footer">
+					
+<div class="entry__tags">
+			<a class="entry__tag btn" href="/tags/code-quality/">Code Quality</a>
+			<a class="entry__tag btn" href="/tags/ai/">Ai</a>
+			<a class="entry__tag btn" href="/tags/agents/">Agents</a>
+			<a class="entry__tag btn" href="/tags/code-review/">Code Review</a>
+</div>
+					
+				</footer>
+				
+			</article>
+		</div>
+	</main>
+	
+<div class="authorbox block">
+	<div class="author">
+		<div class="author__body">
+			<div class="author__name">
+				
+			</div>
+		</div>
+	</div>
+</div>
+	
+
+
+
+	
+
+	</div>
+	<footer class="footer">
+<div class="footer__social social">
+		<a class="social__link" target="_blank" rel="noopener noreferrer" href="https://github.com/asabla">
+			<svg class="social__icon" aria-label="Github" role="img" width="32" height="32" viewBox="0 0 512 512"><path d="M335 499c14 0 12 17 12 17H165s-2-17 12-17c13 0 16-6 16-12l-1-50c-71 16-86-28-86-28-12-30-28-37-28-37-24-16 1-16 1-16 26 2 40 26 40 26 22 39 59 28 74 22 2-17 9-28 16-35-57-6-116-28-116-126 0-28 10-51 26-69-3-6-11-32 3-67 0 0 21-7 70 26 42-12 86-12 128 0 49-33 70-26 70-26 14 35 6 61 3 67 16 18 26 41 26 69 0 98-60 120-117 126 10 8 18 24 18 48l-1 70c0 6 3 12 16 12z"/></svg>
+		</a>
+</div>
+	<div class="footer__copyright">© 2026 Just a bunch of stuff. <span class="footer__copyright-credits">Powered by <a href="https://gohugo.io/" rel="nofollow noopener" target="_blank">Hugo</a> and <a href="https://github.com/vimux/binario" rel="nofollow noopener" target="_blank">Binario</a> theme.</span></div>
+</footer>
+<script src="/js/menu.js"></script>
+</body>
+</html>
