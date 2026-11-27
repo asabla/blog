@@ -22,6 +22,9 @@
 	{{- $cssPrint := resources.Get "css/print.css" }}
 	{{- $style := slice $cssReboot $cssMain $cssPrint | resources.Concat "css/bundle.css" }}
 	<link rel="stylesheet" href="{{ $style.RelPermalink }}">
+	{{- if .HasShortcode "slide" }}
+	<link rel="stylesheet" href="{{ "css/talk-slides.css" | relURL }}">
+	{{- end }}
 	{{- range .Site.Params.customCSS }}
 	<link rel="stylesheet" href="{{ . | relURL }}">
 	{{- end }}

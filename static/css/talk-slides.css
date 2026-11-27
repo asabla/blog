@@ -1,0 +1,24 @@
+/* Layout for the slide shortcode: slide on the left, notes on the right. Loaded by baseof.html on pages that use it. */
+/* The theme sets overflow:auto here, which stops position:sticky from working. */
+.entry__content:has(.talk-slide) { overflow: visible; }
+.talk-slide { margin: 3.5rem 0; scroll-margin-top: 1rem; }
+.talk-slide__title { margin: 0 0 1rem; }
+.talk-slide__num { opacity: .55; font-variant-numeric: tabular-nums; }
+.talk-slide__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.talk-slide__media img {
+  display: block; width: 100%; height: auto;
+  border-radius: 10px; border: 1px solid rgba(127, 127, 127, .25);
+}
+.talk-slide__media figcaption {
+  padding: .4rem 0 0; background: none; font-size: .8em; opacity: .7;
+}
+.talk-slide__notes > :first-child { margin-top: 0; }
+.talk-slide__notes > :last-child { margin-bottom: 0; }
+@media (min-width: 900px) {
+  .talk-slide__body {
+    grid-template-columns: minmax(0, 11fr) minmax(0, 9fr);
+    gap: 2rem;
+    align-items: start;
+  }
+  .talk-slide__media { position: sticky; top: 1rem; margin: 0; }
+}
