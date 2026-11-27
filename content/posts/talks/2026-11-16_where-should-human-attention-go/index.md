@@ -118,7 +118,7 @@ Kanat-Alexander's rule: “We will apply engineering rigor to the degree of disp
 Rigor has a human part and an automated part, shown as the two halves of each bar. Making rigor cheap means moving it from the first to the second: the same rigor with less human time. Once rigor is cheap, guessing wrong about where something sits costs little.
 {{< /slide >}}
 
-{{< slide n="7" title="Disposable or durable is a lean, not a label" >}}
+{{< slide n="7" title="Disposable or durable is a scale, not a label" >}}
 Disposability belongs to a component, not only to an app. The made-up invoicing platform on the slide leans durable as a system, because it holds money, tax and contracts. Most of its code by volume leans disposable: admin screens, data mapping, templates, scripts.
 
 Context matters in two ways. First, consequences alone can pull something towards durable. Migration scripts are thrown away after they run, but they're irreversible on production data. When unsure, lean durable. Second, things drift. A CSV export is disposable for one analysis, and durable once finance closes the month on it. Code gains dependents and moves towards durable without anyone saying so.
