@@ -68,6 +68,8 @@ The next time I ask someone to take a look, I'd like to be able to tell them wha
 
 This post grew out of a talk. If you saw it, here are the slides and what I say on each. Click into the deck and use the arrow keys, or download the PDF.
 
+I generated the presentation with help from Claude, ChatGPT and OpenCode. It draws on the sources listed below, notes I’ve kept over the years, and input from friends and colleagues.
+
 {{< slides src="/talks/where-attention-goes/" pdf="/talks/where-attention-goes/where-attention-goes.pdf" title="Where should human attention go?" theme="dark" >}}
 
 {{< slide n="1" title="Where should human attention go?" >}}
